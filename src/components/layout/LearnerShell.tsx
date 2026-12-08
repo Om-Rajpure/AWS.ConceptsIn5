@@ -7,6 +7,7 @@ import {
   Bookmark,
   BookOpen,
   Compass,
+  FlaskConical,
   HelpCircle,
   Home,
   LayoutDashboard,
@@ -27,6 +28,7 @@ const sidebarLinks = [
   { href: '/learn', label: 'Learning Paths', icon: Compass },
   { href: '/concepts/aws-global-infrastructure', label: 'Concepts', icon: BookOpen },
   { href: '/practice', label: 'Practice', icon: Target },
+  { href: '/labs', label: 'Guided Labs', icon: FlaskConical },
   { href: '/bookmarks', label: 'Saved', icon: Bookmark },
   { href: '/profile', label: 'Profile', icon: User },
 ];

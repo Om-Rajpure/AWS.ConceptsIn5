@@ -4,6 +4,10 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Bookmark, BookOpen, Compass, Target } from 'lucide-react';
 import { useSessionStatus } from '@/components/auth/SessionStatusProvider';
+import {
+  DashboardLabsSection,
+  type DashboardLabsSummary,
+} from '@/components/dashboard/DashboardLabsSection';
 import { DashboardPracticeSection } from '@/components/dashboard/DashboardPracticeSection';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClasses } from '@/components/ui/Button';
@@ -48,16 +52,22 @@ export default function LearnerDashboardPage() {
 
   const [serverSummary, setServerSummary] = React.useState<ServerDashboardSummary | null>(null);
   const [practiceAnalytics, setPracticeAnalytics] = React.useState<PracticeAnalyticsDto | null>(null);
+  const [labsProgress, setLabsProgress] = React.useState<DashboardLabsSummary | null>(null);
   const [serverError, setServerError] = React.useState<string | null>(null);
 
   const fetchSummaryFromServer = React.useCallback(async () => {
-    const [response, practiceRes] = await Promise.all([
+    const [response, practiceRes, labsRes] = await Promise.all([
       fetch('/api/v1/me/dashboard', {
         method: 'GET',
         credentials: 'same-origin',
         cache: 'no-store',
       }),
       fetch('/api/v1/practice/analytics', {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+      }),
+      fetch('/api/v1/me/labs', {
         method: 'GET',
         credentials: 'same-origin',
         cache: 'no-store',
@@ -70,16 +80,24 @@ export default function LearnerDashboardPage() {
     const pJson = practiceRes.ok
       ? ((await practiceRes.json()) as { data?: PracticeAnalyticsDto })
       : null;
-    return { summary: json.data ?? null, analytics: pJson?.data ?? null };
+    const lJson = labsRes.ok
+      ? ((await labsRes.json()) as { data?: DashboardLabsSummary })
+      : null;
+    return {
+      summary: json.data ?? null,
+      analytics: pJson?.data ?? null,
+      labs: lJson?.data ?? null,
+    };
   }, []);
 
   const retryLoadDashboard = React.useCallback(async () => {
     setServerError(null);
     setServerSummary(null);
     try {
-      const { summary, analytics } = await fetchSummaryFromServer();
+      const { summary, analytics, labs } = await fetchSummaryFromServer();
       setServerSummary(summary);
       setPracticeAnalytics(analytics);
+      setLabsProgress(labs);
     } catch {
       setServerError('Could not load your synced dashboard right now. Please try again.');
     }
@@ -92,10 +110,11 @@ export default function LearnerDashboardPage() {
     if (authStatus === 'authenticated') {
       void (async () => {
         try {
-          const { summary, analytics } = await fetchSummaryFromServer();
+          const { summary, analytics, labs } = await fetchSummaryFromServer();
           if (!cancelled) {
             setServerSummary(summary);
             setPracticeAnalytics(analytics);
+            setLabsProgress(labs);
             setServerError(null);
           }
         } catch {
@@ -107,17 +126,28 @@ export default function LearnerDashboardPage() {
     } else {
       void (async () => {
         try {
-          const res = await fetch('/api/v1/practice/analytics', {
-            method: 'GET',
-            credentials: 'same-origin',
-            cache: 'no-store',
-          });
-          if (res.ok && !cancelled) {
-            const pJson = (await res.json()) as { data?: PracticeAnalyticsDto };
+          const [pRes, lRes] = await Promise.all([
+            fetch('/api/v1/practice/analytics', {
+              method: 'GET',
+              credentials: 'same-origin',
+              cache: 'no-store',
+            }),
+            fetch('/api/v1/me/labs', {
+              method: 'GET',
+              credentials: 'same-origin',
+              cache: 'no-store',
+            }),
+          ]);
+          if (pRes.ok && !cancelled) {
+            const pJson = (await pRes.json()) as { data?: PracticeAnalyticsDto };
             setPracticeAnalytics(pJson.data ?? null);
           }
+          if (lRes.ok && !cancelled) {
+            const lJson = (await lRes.json()) as { data?: DashboardLabsSummary };
+            setLabsProgress(lJson.data ?? null);
+          }
         } catch {
-          // Ignore non-critical preview practice analytics errors
+          // Ignore non-critical preview analytics errors
         }
       })();
     }
@@ -330,6 +360,7 @@ export default function LearnerDashboardPage() {
             </div>
 
             <DashboardPracticeSection analytics={practiceAnalytics} />
+            <DashboardLabsSection labsProgress={labsProgress} />
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               {nextRecommendedConcept && (
@@ -567,6 +598,7 @@ export default function LearnerDashboardPage() {
           </div>
 
           <DashboardPracticeSection analytics={practiceAnalytics} />
+          <DashboardLabsSection labsProgress={labsProgress} />
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {nextConcept && (

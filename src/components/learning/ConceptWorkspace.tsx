@@ -520,6 +520,12 @@ export function ConceptWorkspace({
               >
                 Practise Questions
               </Link>
+              <Link
+                href="/labs"
+                className={buttonClasses({ variant: 'ghost' })}
+              >
+                Hands-On Labs
+              </Link>
             </div>
           </div>
         </article>

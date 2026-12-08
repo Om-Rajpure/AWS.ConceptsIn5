@@ -22,7 +22,7 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 
 ---
 
-## 2. Apply Ordered Migrations (`001` through `009`)
+## 2. Apply Ordered Migrations (`001` through `010`)
 
 Execute the SQL migrations in exact numeric order via the Supabase CLI or Supabase SQL Editor:
 
@@ -35,6 +35,7 @@ Execute the SQL migrations in exact numeric order via the Supabase CLI or Supaba
 7. `supabase/migrations/007_learner_data.sql`
 8. `supabase/migrations/008_assets_editorial.sql`
 9. `supabase/migrations/009_rls_policies.sql`
+10. `supabase/migrations/010_guided_labs.sql`
 
 After applying all migrations, verify Row Level Security isolation using:
 

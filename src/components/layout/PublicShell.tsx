@@ -13,6 +13,7 @@ const publicNavLinks = [
   { href: '/learn', label: 'Learning Paths' },
   { href: '/concepts/aws-global-infrastructure', label: 'Sample Concept' },
   { href: '/practice', label: 'Practice' },
+  { href: '/labs', label: 'Guided Labs' },
   { href: '/about', label: 'How It Works' },
 ];
 

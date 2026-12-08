@@ -109,7 +109,7 @@ describe('Admin API route authorization & validation contracts', () => {
 });
 
 describe('Migrations and secret isolation static checks', () => {
-  it('contains ordered migrations 001 through 009 and enables RLS on every application table', () => {
+  it('contains ordered migrations 001 through 010 and enables RLS on every application table', () => {
     const migrationsDir = path.resolve(process.cwd(), 'supabase/migrations');
     const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
 
@@ -123,12 +123,15 @@ describe('Migrations and secret isolation static checks', () => {
       '007_learner_data.sql',
       '008_assets_editorial.sql',
       '009_rls_policies.sql',
+      '010_guided_labs.sql',
     ]);
 
-    const rlsSql = fs.readFileSync(path.join(migrationsDir, '009_rls_policies.sql'), 'utf8');
+    const allSql = files
+      .map((f) => fs.readFileSync(path.join(migrationsDir, f), 'utf8'))
+      .join('\n');
     const createdTables: string[] = [];
 
-    for (const f of files.slice(0, 8)) {
+    for (const f of files) {
       const sql = fs.readFileSync(path.join(migrationsDir, f), 'utf8');
       const matches = sql.matchAll(/create table if not exists public\.([a-z0-9_]+)/gi);
       for (const m of matches) {
@@ -136,9 +139,9 @@ describe('Migrations and secret isolation static checks', () => {
       }
     }
 
-    expect(createdTables.length).toBeGreaterThanOrEqual(25);
+    expect(createdTables.length).toBeGreaterThanOrEqual(28);
     for (const table of createdTables) {
-      expect(rlsSql).toContain(`alter table public.${table} enable row level security;`);
+      expect(allSql).toContain(`alter table public.${table} enable row level security;`);
     }
   });
 

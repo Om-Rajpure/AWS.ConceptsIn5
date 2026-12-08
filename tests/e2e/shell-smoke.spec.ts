@@ -54,6 +54,16 @@ test.describe('Phase 4 Auth & Learner Preview Smoke', () => {
       page.getByRole('heading', { name: /Practice Arena/i }),
     ).toBeVisible();
 
+    await page.goto('/labs');
+    await expect(
+      page.getByRole('heading', { name: /Guided Hands-On AWS Labs/i }),
+    ).toBeVisible();
+
+    await page.goto('/labs/creating-custom-ami-and-launching');
+    await expect(
+      page.getByText(/Mandatory AWS Cost, Free Tier & Safety Notice/i),
+    ).toBeVisible();
+
     const hasOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
     );
