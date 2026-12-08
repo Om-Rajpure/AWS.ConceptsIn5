@@ -7,9 +7,11 @@ import {
   CheckSquare,
   ExternalLink,
   FileText,
+  FlaskConical,
   FolderKanban,
   HelpCircle,
   Image as ImageIcon,
+  Layers,
   LayoutGrid,
   LogOut,
   Menu,
@@ -25,11 +27,13 @@ import { cn } from '@/lib/utils';
 
 const adminLinks = [
   { href: '/admin', label: 'Overview', icon: LayoutGrid },
+  { href: '/admin/taxonomy', label: 'Taxonomy', icon: Layers },
   { href: '/admin/content', label: 'Content Library', icon: FileText },
   { href: '/admin/questions', label: 'Question Bank', icon: HelpCircle },
-  { href: '/admin/assets', label: 'Asset Library', icon: ImageIcon },
+  { href: '/admin/labs', label: 'Guided Labs', icon: FlaskConical },
   { href: '/admin/review-queue', label: 'Review Queue', icon: CheckSquare },
-  { href: '/admin/users', label: 'Users & Roles', icon: Users },
+  { href: '/admin/assets', label: 'Asset Library', icon: ImageIcon },
+  { href: '/admin/users', label: 'Users & Access', icon: Users },
   { href: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 

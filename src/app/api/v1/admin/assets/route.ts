@@ -2,22 +2,31 @@ import { type NextRequest } from 'next/server';
 import { apiSuccess, createRequestId } from '@/lib/api/responses';
 import { handleApiError } from '@/lib/api/errors';
 import { requireRole } from '@/lib/auth/require-user';
-import { EDITOR_PLUS_ROLES } from '@/lib/auth/roles';
-import { assetQuerySchema } from '@/lib/validation/asset.schemas';
-import { listAssets } from '@/modules/assets/assets.service';
+import { ADMIN_ONLY_ROLES } from '@/lib/auth/roles';
+import { studioAssetRegisterSchema } from '@/lib/validation/admin.schemas';
+import {
+  listStudioAssets,
+  registerStudioAsset,
+} from '@/modules/content-admin/studio.service';
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   const requestId = createRequestId();
   try {
-    await requireRole(EDITOR_PLUS_ROLES);
-    const sp = request.nextUrl.searchParams;
-    const query = assetQuerySchema.parse({
-      bucketName: sp.get('bucketName') ?? undefined,
-      cursor: sp.get('cursor') ?? undefined,
-      limit: sp.get('limit') ?? undefined,
-    });
-    const result = await listAssets(query);
-    return apiSuccess({ items: result.items }, 200, result.pagination, requestId);
+    await requireRole(ADMIN_ONLY_ROLES);
+    const result = await listStudioAssets();
+    return apiSuccess(result, 200, undefined, requestId);
+  } catch (err) {
+    return handleApiError(err, requestId);
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const requestId = createRequestId();
+  try {
+    const actor = await requireRole(ADMIN_ONLY_ROLES);
+    const body = studioAssetRegisterSchema.parse(await request.json());
+    const asset = await registerStudioAsset(actor.userId, body);
+    return apiSuccess({ asset }, 201, undefined, requestId);
   } catch (err) {
     return handleApiError(err, requestId);
   }

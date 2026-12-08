@@ -49,6 +49,31 @@ test.describe('Phase 4 Auth & Learner Preview Smoke', () => {
     await page.goto('/admin');
     await expect(page.getByText(/Local preview mode:/i)).toBeVisible();
 
+    await page.goto('/admin/taxonomy');
+    await expect(
+      page.getByRole('heading', { name: /Taxonomy Management/i }),
+    ).toBeVisible();
+
+    await page.goto('/admin/questions');
+    await expect(
+      page.getByRole('heading', { name: /Question Bank Studio/i }),
+    ).toBeVisible();
+
+    await page.goto('/admin/labs');
+    await expect(
+      page.getByRole('heading', { name: /Guided Labs Studio/i }),
+    ).toBeVisible();
+
+    await page.goto('/admin/users');
+    await expect(
+      page.getByRole('heading', { name: /Users & Access Control/i }),
+    ).toBeVisible();
+
+    await page.goto('/admin/settings');
+    await expect(
+      page.getByRole('heading', { name: /Platform Settings/i }),
+    ).toBeVisible();
+
     await page.goto('/practice');
     await expect(
       page.getByRole('heading', { name: /Practice Arena/i }),

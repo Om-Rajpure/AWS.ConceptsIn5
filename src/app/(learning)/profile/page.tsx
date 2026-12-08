@@ -125,7 +125,7 @@ export default function ProfilePage() {
             <h2 className="font-heading text-lg font-bold text-navy">Account Details</h2>
             <div className="flex flex-wrap gap-1.5">
               {user.roles.map((role) => (
-                <Badge key={role} tone={role === 'learner' ? 'navy' : 'orange'} className="capitalize">
+                <Badge key={role} tone={role === 'admin' ? 'orange' : 'navy'} className="capitalize">
                   {role}
                 </Badge>
               ))}

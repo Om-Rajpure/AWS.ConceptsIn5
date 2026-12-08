@@ -3,10 +3,11 @@ import path from 'path';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import {
-  canEditContent,
-  canManageRoles,
-  canPublishContent,
-  canReviewContent,
+  ADMIN_ONLY_ROLES,
+  APP_ROLES,
+  canAccessAdminStudio,
+  hasAnyRole,
+  isAdmin,
 } from '@/lib/auth/roles';
 import { ForbiddenError, UnauthenticatedError } from '@/lib/api/errors';
 
@@ -23,30 +24,20 @@ vi.mock('@/modules/content-admin/content.service', () => ({
   listAdminContent: vi.fn(),
 }));
 
-describe('Role separation matrix', () => {
-  it('enforces learner < editor < publisher < admin boundaries', () => {
-    expect(canEditContent(['learner'])).toBe(false);
-    expect(canPublishContent(['learner'])).toBe(false);
-    expect(canReviewContent(['learner'])).toBe(false);
-    expect(canManageRoles(['learner'])).toBe(false);
+describe('Two-role authorization boundary (user vs admin)', () => {
+  it('supports strictly user and admin roles with zero editor/publisher intermediate roles', () => {
+    expect([...APP_ROLES]).toEqual(['user', 'admin']);
+    expect([...ADMIN_ONLY_ROLES]).toEqual(['admin']);
 
-    // Editor can edit drafts, CANNOT review or publish
-    expect(canEditContent(['editor'])).toBe(true);
-    expect(canReviewContent(['editor'])).toBe(false);
-    expect(canPublishContent(['editor'])).toBe(false);
-    expect(canManageRoles(['editor'])).toBe(false);
+    // Normal user has zero admin permissions
+    expect(isAdmin(['user'])).toBe(false);
+    expect(canAccessAdminStudio(['user'])).toBe(false);
+    expect(hasAnyRole(['user'], ADMIN_ONLY_ROLES)).toBe(false);
 
-    // Publisher can edit, review, and publish, CANNOT manage roles
-    expect(canEditContent(['publisher'])).toBe(true);
-    expect(canReviewContent(['publisher'])).toBe(true);
-    expect(canPublishContent(['publisher'])).toBe(true);
-    expect(canManageRoles(['publisher'])).toBe(false);
-
-    // Admin has full permissions
-    expect(canEditContent(['admin'])).toBe(true);
-    expect(canReviewContent(['admin'])).toBe(true);
-    expect(canPublishContent(['admin'])).toBe(true);
-    expect(canManageRoles(['admin'])).toBe(true);
+    // Admin has full administrative studio permissions
+    expect(isAdmin(['admin'])).toBe(true);
+    expect(canAccessAdminStudio(['admin'])).toBe(true);
+    expect(hasAnyRole(['admin'], ADMIN_ONLY_ROLES)).toBe(true);
   });
 });
 
@@ -55,13 +46,14 @@ describe('Admin API route authorization & validation contracts', () => {
     vi.clearAllMocks();
   });
 
-  it('rejects editor attempting to publish concept version with 403 FORBIDDEN', async () => {
+  it('rejects normal user attempting to publish concept version with 403 FORBIDDEN', async () => {
     const { POST } = await import('@/app/api/v1/admin/concept-versions/[versionId]/publish/route');
     mockRequireRole.mockRejectedValueOnce(new ForbiddenError('Insufficient permissions for this operation.'));
 
-    const req = new NextRequest('http://localhost:3000/api/v1/admin/concept-versions/11111111-1111-4111-8111-111111111111/publish', {
-      method: 'POST',
-    });
+    const req = new NextRequest(
+      'http://localhost:3000/api/v1/admin/concept-versions/11111111-1111-4111-8111-111111111111/publish',
+      { method: 'POST' },
+    );
     const res = await POST(req, {
       params: Promise.resolve({ versionId: '11111111-1111-4111-8111-111111111111' }),
     });
@@ -69,7 +61,7 @@ describe('Admin API route authorization & validation contracts', () => {
 
     expect(res.status).toBe(403);
     expect(json.error.code).toBe('FORBIDDEN');
-    expect(mockRequireRole).toHaveBeenCalledWith(['publisher', 'admin']);
+    expect(mockRequireRole).toHaveBeenCalledWith(['admin']);
   });
 
   it('rejects unauthenticated caller on admin concepts with 401 UNAUTHENTICATED', async () => {
@@ -87,12 +79,12 @@ describe('Admin API route authorization & validation contracts', () => {
     expect(json.error.code).toBe('UNAUTHENTICATED');
   });
 
-  it('returns 400 VALIDATION_ERROR for malformed concept creation body', async () => {
+  it('returns 400 VALIDATION_ERROR for malformed concept creation body by admin', async () => {
     const { POST } = await import('@/app/api/v1/admin/concepts/route');
     mockRequireRole.mockResolvedValueOnce({
       userId: '11111111-1111-4111-8111-111111111111',
-      email: 'editor@example.com',
-      roles: ['editor'],
+      email: 'admin@example.com',
+      roles: ['admin'],
     });
 
     const req = new NextRequest('http://localhost:3000/api/v1/admin/concepts', {
@@ -109,7 +101,7 @@ describe('Admin API route authorization & validation contracts', () => {
 });
 
 describe('Migrations and secret isolation static checks', () => {
-  it('contains ordered migrations 001 through 010 and enables RLS on every application table', () => {
+  it('contains ordered migrations 001 through 011 and enables RLS on every application table', () => {
     const migrationsDir = path.resolve(process.cwd(), 'supabase/migrations');
     const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
 
@@ -124,6 +116,7 @@ describe('Migrations and secret isolation static checks', () => {
       '008_assets_editorial.sql',
       '009_rls_policies.sql',
       '010_guided_labs.sql',
+      '011_two_role_simplification.sql',
     ]);
 
     const allSql = files
@@ -139,10 +132,17 @@ describe('Migrations and secret isolation static checks', () => {
       }
     }
 
-    expect(createdTables.length).toBeGreaterThanOrEqual(28);
+    expect(createdTables.length).toBeGreaterThanOrEqual(29);
     for (const table of createdTables) {
       expect(allSql).toContain(`alter table public.${table} enable row level security;`);
     }
+
+    const migration011 = fs.readFileSync(
+      path.join(migrationsDir, '011_two_role_simplification.sql'),
+      'utf8',
+    );
+    expect(migration011).toContain("check (role in ('user', 'admin'))");
+    expect(migration011).toContain("where ur.role in ('learner', 'editor', 'publisher')");
   });
 
   it('never references SUPABASE_SERVICE_ROLE_KEY in client components', () => {

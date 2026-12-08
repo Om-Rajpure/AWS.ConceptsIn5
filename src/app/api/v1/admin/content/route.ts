@@ -2,14 +2,14 @@ import { type NextRequest } from 'next/server';
 import { apiSuccess, createRequestId } from '@/lib/api/responses';
 import { handleApiError } from '@/lib/api/errors';
 import { requireRole } from '@/lib/auth/require-user';
-import { EDITOR_PLUS_ROLES } from '@/lib/auth/roles';
+import { ADMIN_ONLY_ROLES } from '@/lib/auth/roles';
 import { adminContentQuerySchema } from '@/lib/validation/content.schemas';
 import { listAdminContent } from '@/modules/content-admin/content.service';
 
 export async function GET(request: NextRequest) {
   const requestId = createRequestId();
   try {
-    await requireRole(EDITOR_PLUS_ROLES);
+    await requireRole(ADMIN_ONLY_ROLES);
     const sp = request.nextUrl.searchParams;
     const query = adminContentQuerySchema.parse({
       search: sp.get('search') ?? undefined,

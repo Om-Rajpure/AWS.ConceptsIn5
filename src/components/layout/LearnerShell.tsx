@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { useSessionStatus } from '@/components/auth/SessionStatusProvider';
-import { EDITOR_PLUS_ROLES, hasAnyRole } from '@/lib/auth/roles';
+import { isAdmin } from '@/lib/auth/roles';
 import { cn } from '@/lib/utils';
 
 const sidebarLinks = [
@@ -58,7 +58,7 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
   const avatarInitial = displayLabel.charAt(0).toUpperCase() || 'L';
   const canSeeAdminLink =
     status === 'unconfigured' ||
-    (status === 'authenticated' && user && hasAnyRole(user.roles, EDITOR_PLUS_ROLES));
+    (status === 'authenticated' && user && isAdmin(user.roles));
 
   const handleSearch = (event: React.FormEvent) => {
     event.preventDefault();

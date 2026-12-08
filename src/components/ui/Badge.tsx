@@ -50,7 +50,15 @@ export function Badge({ tone = 'neutral', className, children, ...props }: Badge
 }
 
 export type LearningStatus = 'not_started' | 'in_progress' | 'completed';
-export type EditorialStatus = 'draft' | 'in_review' | 'approved' | 'published' | 'retired' | 'changes_requested';
+export type EditorialStatus =
+  | 'draft'
+  | 'in_review'
+  | 'approved'
+  | 'published'
+  | 'retired'
+  | 'changes_requested'
+  | 'rejected'
+  | 'superseded';
 
 export function LearningStatusBadge({ status }: { status: LearningStatus }) {
   switch (status) {
@@ -113,6 +121,20 @@ export function EditorialStatusBadge({ status }: { status: EditorialStatus }) {
         <Badge tone="neutral">
           <Archive className="h-3.5 w-3.5" aria-hidden="true" />
           Retired
+        </Badge>
+      );
+    case 'superseded':
+      return (
+        <Badge tone="neutral">
+          <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+          Superseded
+        </Badge>
+      );
+    case 'rejected':
+      return (
+        <Badge tone="error">
+          <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+          Rejected
         </Badge>
       );
     default:

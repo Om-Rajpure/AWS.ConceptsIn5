@@ -22,7 +22,7 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 
 ---
 
-## 2. Apply Ordered Migrations (`001` through `010`)
+## 2. Apply Ordered Migrations (`001` through `011`)
 
 Execute the SQL migrations in exact numeric order via the Supabase CLI or Supabase SQL Editor:
 
@@ -36,14 +36,16 @@ Execute the SQL migrations in exact numeric order via the Supabase CLI or Supaba
 8. `supabase/migrations/008_assets_editorial.sql`
 9. `supabase/migrations/009_rls_policies.sql`
 10. `supabase/migrations/010_guided_labs.sql`
+11. `supabase/migrations/011_two_role_simplification.sql`
 
 After applying all migrations, verify Row Level Security isolation using:
 
 - `supabase/tests/rls_verification.sql`
 
 Confirm that:
-- `on_auth_user_created` trigger exists on `auth.users` (creates `profiles` and grants `'learner'` role automatically on signup).
-- RLS is enabled on every public table (`concepts`, `concept_versions`, `profiles`, `user_roles`, `concept_progress`, `bookmarks`, `practice_sessions`, etc.).
+- `on_auth_user_created` trigger exists on `auth.users` (creates `profiles` and grants `'user'` role automatically on signup).
+- Only `'user'` and `'admin'` exist in `public.user_roles` (any legacy `'learner'`, `'editor'`, or `'publisher'` assignments are safely migrated to `'user'` by `011_two_role_simplification.sql` without auto-promoting anyone to `'admin'`).
+- RLS is enabled on every public table (`concepts`, `concept_versions`, `profiles`, `user_roles`, `concept_progress`, `bookmarks`, `practice_sessions`, `guided_labs`, `platform_settings`, etc.).
 
 ---
 
@@ -62,12 +64,13 @@ In **Supabase Dashboard → Authentication → URL Configuration**:
 
 ---
 
-## 4. Secure First-Admin Bootstrap Procedure
+## 4. Secure First-Admin Bootstrap & Legacy Role Promotion
 
-Every user who signs up receives only the `learner` role via `public.handle_new_user()`.  
-Do **not** create default shared admin accounts or seed fixed admin passwords.
+Every user who signs up receives only the `user` role via `public.handle_new_user()`.  
+Do **not** create default shared admin accounts or seed fixed admin passwords.  
+`011_two_role_simplification.sql` also intentionally migrates any legacy `learner`, `editor`, or `publisher` rows to `user` so no account is automatically elevated to `admin`.
 
-To promote the initial platform owner/maintainer safely:
+To promote the initial platform owner/maintainer (or explicitly authorize a trusted former staff member) safely:
 
 1. **Create the user through standard Auth signup:**
    - Sign up via `/auth/sign-up` (or invite/create the specific owner email via **Supabase Dashboard → Authentication → Users**).
@@ -83,8 +86,6 @@ where lower(email) = lower('owner@example.com')
 on conflict (user_id, role) do nothing;
 ```
 
-*(Optionally also assign `'publisher'` or `'editor'` if you want separate explicit entries, though `'admin'` satisfies all editorial checks via `is_editor_or_above()`, `is_publisher_or_above()`, and `is_admin()`.)*
-
 3. **Verify the assignment:**
 
 ```sql
@@ -98,9 +99,9 @@ where lower(u.email) = lower('owner@example.com');
 
 ---
 
-## 5. Assigning Additional Editorial Roles (`editor` / `publisher`)
+## 5. Managing Users and Roles Inside `/admin/users`
 
 Once the first administrator is active:
-- Assign `editor` only to content authors who draft/edit concepts and submit versions for review (editors cannot publish directly).
-- Assign `publisher` to reviewers authorized to approve, request changes, reject, or publish reviewed versions.
-- Keep `user_roles` changes auditable and avoid granting `admin` when `editor` or `publisher` is sufficient.
+- The platform uses strictly two roles: **`user`** (normal registered learner) and **`admin`** (full administrative access to taxonomy, concepts, questions, guided labs, assets, users, and settings).
+- Administrators can promote/demote users between `user` and `admin`, or suspend/reactivate accounts via **Admin Studio → Users & Access** (`/admin/users`).
+- Self-demotion and self-suspension are blocked on the server to prevent accidental admin lockout, and all role/status mutations are logged to `public.audit_events`.

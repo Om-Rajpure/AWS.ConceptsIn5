@@ -2,7 +2,7 @@ import { type NextRequest } from 'next/server';
 import { apiSuccess, createRequestId } from '@/lib/api/responses';
 import { handleApiError } from '@/lib/api/errors';
 import { requireRole } from '@/lib/auth/require-user';
-import { EDITOR_PLUS_ROLES } from '@/lib/auth/roles';
+import { ADMIN_ONLY_ROLES } from '@/lib/auth/roles';
 import { uuidSchema } from '@/lib/validation/common.schemas';
 import { updateConceptSchema } from '@/lib/validation/content.schemas';
 import {
@@ -16,7 +16,7 @@ export async function GET(
 ) {
   const requestId = createRequestId();
   try {
-    await requireRole(EDITOR_PLUS_ROLES);
+    await requireRole(ADMIN_ONLY_ROLES);
     const { conceptId } = await context.params;
     const validId = uuidSchema.parse(conceptId);
     const detail = await getConceptEditorialDetail(validId);
@@ -32,7 +32,7 @@ export async function PATCH(
 ) {
   const requestId = createRequestId();
   try {
-    const actor = await requireRole(EDITOR_PLUS_ROLES);
+    const actor = await requireRole(ADMIN_ONLY_ROLES);
     const { conceptId } = await context.params;
     const validId = uuidSchema.parse(conceptId);
     const body = updateConceptSchema.parse(await request.json());

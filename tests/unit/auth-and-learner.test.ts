@@ -222,23 +222,23 @@ describe('Learner API endpoints (/api/v1/me/* & search rate limit)', () => {
 
   it('returns private no-store cache headers on GET and PATCH /api/v1/me', async () => {
     const { GET, PATCH } = await import('@/app/api/v1/me/route');
-    const actor = { userId, email: 'learner@example.com', roles: ['learner'] };
+    const actor = { userId, email: 'user@example.com', roles: ['user'] };
     mockRequireUser.mockResolvedValue(actor);
     mockGetMeProfile.mockResolvedValueOnce({
       id: userId,
-      email: 'learner@example.com',
+      email: 'user@example.com',
       displayName: 'Asha',
       avatarAssetId: null,
-      roles: ['learner'],
+      roles: ['user'],
       createdAt: null,
       updatedAt: null,
     });
     mockUpdateMeProfile.mockResolvedValueOnce({
       id: userId,
-      email: 'learner@example.com',
+      email: 'user@example.com',
       displayName: 'Asha Cloud',
       avatarAssetId: null,
-      roles: ['learner'],
+      roles: ['user'],
       createdAt: null,
       updatedAt: null,
     });
@@ -261,8 +261,8 @@ describe('Learner API endpoints (/api/v1/me/* & search rate limit)', () => {
     const { PUT } = await import('@/app/api/v1/me/progress/concepts/[conceptId]/route');
     mockRequireUser.mockResolvedValueOnce({
       userId,
-      email: 'learner@example.com',
-      roles: ['learner'],
+      email: 'user@example.com',
+      roles: ['user'],
     });
     mockUpsertConceptProgress.mockResolvedValueOnce({
       concept_id: conceptId,
@@ -289,7 +289,7 @@ describe('Learner API endpoints (/api/v1/me/* & search rate limit)', () => {
     mockRequireUser.mockResolvedValueOnce({
       userId,
       email: 'attacker@example.com',
-      roles: ['learner'],
+      roles: ['user'],
     });
     mockDeleteLearnerBookmark.mockRejectedValueOnce(new NotFoundError('Bookmark not found.'));
 
@@ -350,30 +350,30 @@ describe('AdminLayout server-side route protection', () => {
     ).rejects.toThrow('NEXT_REDIRECT:/auth/sign-in?next=/admin');
   });
 
-  it('blocks learner accounts with Editorial Access Required notice without rendering admin UI', async () => {
+  it('blocks normal user accounts with Administrator Access Required notice without rendering admin UI', async () => {
     const { default: AdminLayout } = await import('@/app/admin/layout');
     mockIsSupabaseConfigured.mockReturnValueOnce(true);
     mockGetOptionalUser.mockResolvedValueOnce({
       userId: '11111111-1111-4111-8111-111111111111',
-      email: 'learner@example.com',
-      roles: ['learner'],
+      email: 'user@example.com',
+      roles: ['user'],
     });
 
     const el = await AdminLayout({
       children: React.createElement('div', null, 'Secret Admin Content'),
     });
     render(el);
-    expect(screen.getByText('Editorial Access Required')).toBeInTheDocument();
+    expect(screen.getByText('Administrator Access Required')).toBeInTheDocument();
     expect(screen.queryByText('Secret Admin Content')).not.toBeInTheDocument();
   });
 
-  it('allows editor, publisher, and admin accounts into AdminShell', async () => {
+  it('allows admin accounts into AdminShell', async () => {
     const { default: AdminLayout } = await import('@/app/admin/layout');
     mockIsSupabaseConfigured.mockReturnValueOnce(true);
     mockGetOptionalUser.mockResolvedValueOnce({
       userId: '11111111-1111-4111-8111-111111111111',
-      email: 'editor@example.com',
-      roles: ['editor'],
+      email: 'admin@example.com',
+      roles: ['admin'],
     });
 
     const el = await AdminLayout({

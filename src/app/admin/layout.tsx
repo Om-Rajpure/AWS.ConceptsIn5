@@ -6,7 +6,7 @@ import { PublicShell } from '@/components/layout/PublicShell';
 import { StateNotice } from '@/components/ui/StateNotice';
 import { buttonClasses } from '@/components/ui/Button';
 import { getOptionalUser } from '@/lib/auth/require-user';
-import { EDITOR_PLUS_ROLES, hasAnyRole } from '@/lib/auth/roles';
+import { isAdmin } from '@/lib/auth/roles';
 import { isSupabaseConfigured } from '@/lib/env';
 
 export default async function AdminLayout({
@@ -20,14 +20,14 @@ export default async function AdminLayout({
       redirect('/auth/sign-in?next=/admin');
     }
 
-    if (!hasAnyRole(actor.roles, EDITOR_PLUS_ROLES)) {
+    if (!isAdmin(actor.roles)) {
       return (
         <PublicShell>
           <div className="mx-auto max-w-2xl px-4 py-14">
             <StateNotice
               kind="forbidden"
-              title="Editorial Access Required"
-              description="Your account is signed in as a learner and does not have editor, publisher, or administrator permissions for the Admin Content Studio."
+              title="Administrator Access Required"
+              description="Your account is signed in with standard user permissions and does not have administrator access to the Admin Content Studio."
               actionSlot={
                 <Link href="/dashboard" className={buttonClasses({ variant: 'primary' })}>
                   Return to Learner Dashboard

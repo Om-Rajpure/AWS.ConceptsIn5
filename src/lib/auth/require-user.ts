@@ -55,10 +55,20 @@ export async function getOptionalUser(): Promise<AuthenticatedContext | null> {
     .map((row) => row.role)
     .filter((role): role is AppRole => (APP_ROLES as readonly string[]).includes(role));
 
+  const { data: profileRow } = await supabase
+    .from('profiles')
+    .select('account_status')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (profileRow?.account_status === 'suspended') {
+    return null;
+  }
+
   return {
     userId: user.id,
     email: user.email ?? null,
-    roles: activeRoles.length > 0 ? activeRoles : ['learner'],
+    roles: activeRoles.length > 0 ? activeRoles : ['user'],
   };
 }
 
@@ -87,4 +97,8 @@ export async function requireRole(allowedRoles: readonly AppRole[]): Promise<Aut
     throw new ForbiddenError('Insufficient permissions for this operation.');
   }
   return ctx;
+}
+
+export async function requireAdmin(): Promise<AuthenticatedContext> {
+  return requireRole(['admin']);
 }
