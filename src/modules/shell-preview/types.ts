@@ -80,16 +80,3 @@ export interface LearningPathPreview {
   availability: 'featured' | 'upcoming';
   domains: DomainPreview[];
 }
-
-export interface PracticeQuestionPreview {
-  id: string;
-  questionType: 'mcq_single' | 'msq_multiple';
-  topicTitle: string;
-  difficulty: 'easy' | 'medium';
-  stem: string;
-  options: { id: string; key: string; text: string }[];
-  // Note: In Phase 5, correctOptionIds & explanations are strictly server-only until submission.
-  // For Phase 1 UI shell demonstration only, demo grading is marked as a UI shell preview.
-  demoCorrectKeys: string[];
-  demoExplanation: string;
-}

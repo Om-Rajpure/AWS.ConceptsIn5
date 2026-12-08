@@ -49,6 +49,11 @@ test.describe('Phase 4 Auth & Learner Preview Smoke', () => {
     await page.goto('/admin');
     await expect(page.getByText(/Local preview mode:/i)).toBeVisible();
 
+    await page.goto('/practice');
+    await expect(
+      page.getByRole('heading', { name: /Practice Arena/i }),
+    ).toBeVisible();
+
     const hasOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
     );

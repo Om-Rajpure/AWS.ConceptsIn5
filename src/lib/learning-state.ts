@@ -9,6 +9,7 @@ import * as React from 'react';
 export interface LocalLearningState {
   completedSlugs: string[];
   bookmarkedSlugs: string[];
+  bookmarkedQuestionIds: string[];
   lastVisitedSlug: string | null;
   lastVisitedAt: string | null;
 }
@@ -18,6 +19,7 @@ const STORAGE_KEY = 'conceptsin5_learning_state_v1';
 const emptyState: LocalLearningState = {
   completedSlugs: [],
   bookmarkedSlugs: [],
+  bookmarkedQuestionIds: [],
   lastVisitedSlug: null,
   lastVisitedAt: null,
 };
@@ -48,6 +50,9 @@ export function readLocalLearningState(): LocalLearningState {
     cachedSnapshot = {
       completedSlugs: Array.isArray(parsed.completedSlugs) ? parsed.completedSlugs : [],
       bookmarkedSlugs: Array.isArray(parsed.bookmarkedSlugs) ? parsed.bookmarkedSlugs : [],
+      bookmarkedQuestionIds: Array.isArray(parsed.bookmarkedQuestionIds)
+        ? parsed.bookmarkedQuestionIds
+        : [],
       lastVisitedSlug: typeof parsed.lastVisitedSlug === 'string' ? parsed.lastVisitedSlug : null,
       lastVisitedAt: typeof parsed.lastVisitedAt === 'string' ? parsed.lastVisitedAt : null,
     };
@@ -110,6 +115,19 @@ export function toggleBookmarkedConcept(slug: string): LocalLearningState {
     bookmarkedSlugs: exists
       ? current.bookmarkedSlugs.filter((s) => s !== slug)
       : [...current.bookmarkedSlugs, slug],
+  };
+  writeLocalLearningState(next);
+  return next;
+}
+
+export function toggleBookmarkedQuestion(questionId: string): LocalLearningState {
+  const current = readLocalLearningState();
+  const exists = current.bookmarkedQuestionIds.includes(questionId);
+  const next: LocalLearningState = {
+    ...current,
+    bookmarkedQuestionIds: exists
+      ? current.bookmarkedQuestionIds.filter((id) => id !== questionId)
+      : [...current.bookmarkedQuestionIds, questionId],
   };
   writeLocalLearningState(next);
   return next;

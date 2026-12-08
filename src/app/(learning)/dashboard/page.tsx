@@ -4,6 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Bookmark, BookOpen, Compass, Target } from 'lucide-react';
 import { useSessionStatus } from '@/components/auth/SessionStatusProvider';
+import { DashboardPracticeSection } from '@/components/dashboard/DashboardPracticeSection';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClasses } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -12,6 +13,7 @@ import { SkeletonBlock, StateNotice } from '@/components/ui/StateNotice';
 import { SegmentedControl } from '@/components/ui/Tabs';
 import { useLocalLearningState } from '@/lib/learning-state';
 import { allCatalogConcepts } from '@/modules/learning/editorial-catalog';
+import type { PracticeAnalyticsDto } from '@/modules/practice/practice.types';
 
 type DashboardPreviewMode = 'empty' | 'returning';
 
@@ -45,49 +47,80 @@ export default function LearnerDashboardPage() {
   const learningState = useLocalLearningState();
 
   const [serverSummary, setServerSummary] = React.useState<ServerDashboardSummary | null>(null);
+  const [practiceAnalytics, setPracticeAnalytics] = React.useState<PracticeAnalyticsDto | null>(null);
   const [serverError, setServerError] = React.useState<string | null>(null);
 
   const fetchSummaryFromServer = React.useCallback(async () => {
-    const response = await fetch('/api/v1/me/dashboard', {
-      method: 'GET',
-      credentials: 'same-origin',
-      cache: 'no-store',
-    });
+    const [response, practiceRes] = await Promise.all([
+      fetch('/api/v1/me/dashboard', {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+      }),
+      fetch('/api/v1/practice/analytics', {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+      }),
+    ]);
     if (!response.ok) {
       throw new Error('Could not load dashboard summary.');
     }
     const json = (await response.json()) as { data?: ServerDashboardSummary };
-    return json.data ?? null;
+    const pJson = practiceRes.ok
+      ? ((await practiceRes.json()) as { data?: PracticeAnalyticsDto })
+      : null;
+    return { summary: json.data ?? null, analytics: pJson?.data ?? null };
   }, []);
 
   const retryLoadDashboard = React.useCallback(async () => {
     setServerError(null);
     setServerSummary(null);
     try {
-      const summary = await fetchSummaryFromServer();
+      const { summary, analytics } = await fetchSummaryFromServer();
       setServerSummary(summary);
+      setPracticeAnalytics(analytics);
     } catch {
       setServerError('Could not load your synced dashboard right now. Please try again.');
     }
   }, [fetchSummaryFromServer]);
 
   React.useEffect(() => {
-    if (authStatus !== 'authenticated') return;
+    if (authStatus === 'loading') return;
 
     let cancelled = false;
-    void (async () => {
-      try {
-        const summary = await fetchSummaryFromServer();
-        if (!cancelled) {
-          setServerSummary(summary);
-          setServerError(null);
+    if (authStatus === 'authenticated') {
+      void (async () => {
+        try {
+          const { summary, analytics } = await fetchSummaryFromServer();
+          if (!cancelled) {
+            setServerSummary(summary);
+            setPracticeAnalytics(analytics);
+            setServerError(null);
+          }
+        } catch {
+          if (!cancelled) {
+            setServerError('Could not load your synced dashboard right now. Please try again.');
+          }
         }
-      } catch {
-        if (!cancelled) {
-          setServerError('Could not load your synced dashboard right now. Please try again.');
+      })();
+    } else {
+      void (async () => {
+        try {
+          const res = await fetch('/api/v1/practice/analytics', {
+            method: 'GET',
+            credentials: 'same-origin',
+            cache: 'no-store',
+          });
+          if (res.ok && !cancelled) {
+            const pJson = (await res.json()) as { data?: PracticeAnalyticsDto };
+            setPracticeAnalytics(pJson.data ?? null);
+          }
+        } catch {
+          // Ignore non-critical preview practice analytics errors
         }
-      }
-    })();
+      })();
+    }
 
     return () => {
       cancelled = true;
@@ -264,12 +297,18 @@ export default function LearnerDashboardPage() {
                   Questions Attempted
                 </p>
                 <p className="mt-2 font-heading text-2xl font-extrabold text-navy">
-                  {summary.questionsAttemptedCount > 0 ? summary.questionsAttemptedCount : '—'}
+                  {practiceAnalytics && practiceAnalytics.questionsAttemptedCount > 0
+                    ? practiceAnalytics.questionsAttemptedCount
+                    : summary.questionsAttemptedCount > 0
+                      ? summary.questionsAttemptedCount
+                      : '—'}
                 </p>
                 <p className="mt-1 text-xs text-ink-muted">
-                  {summary.submittedSessionsCount > 0
-                    ? `Across ${summary.submittedSessionsCount} submitted practice session(s)`
-                    : 'Attempt practice questions to track attempts'}
+                  {practiceAnalytics && practiceAnalytics.questionsAttemptedCount > 0
+                    ? `${practiceAnalytics.correctCount} correct • ${practiceAnalytics.incorrectCount} incorrect`
+                    : summary.submittedSessionsCount > 0
+                      ? `Across ${summary.submittedSessionsCount} submitted practice session(s)`
+                      : 'Attempt practice questions to track attempts'}
                 </p>
               </Card>
               <Card>
@@ -277,13 +316,20 @@ export default function LearnerDashboardPage() {
                   Practice Accuracy
                 </p>
                 <p className="mt-2 font-heading text-2xl font-extrabold text-navy">
-                  {summary.accuracyPercent !== null ? `${summary.accuracyPercent}%` : 'Insufficient data'}
+                  {practiceAnalytics?.overallAccuracyPercent !== null &&
+                  practiceAnalytics?.overallAccuracyPercent !== undefined
+                    ? `${practiceAnalytics.overallAccuracyPercent}%`
+                    : summary.accuracyPercent !== null
+                      ? `${summary.accuracyPercent}%`
+                      : 'Insufficient data'}
                 </p>
                 <p className="mt-1 text-xs text-ink-muted">
                   Shown after at least 5 submitted questions
                 </p>
               </Card>
             </div>
+
+            <DashboardPracticeSection analytics={practiceAnalytics} />
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               {nextRecommendedConcept && (
@@ -493,21 +539,34 @@ export default function LearnerDashboardPage() {
               <p className="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted">
                 Questions Attempted
               </p>
-              <p className="mt-2 font-heading text-2xl font-extrabold text-navy">—</p>
+              <p className="mt-2 font-heading text-2xl font-extrabold text-navy">
+                {practiceAnalytics && practiceAnalytics.questionsAttemptedCount > 0
+                  ? practiceAnalytics.questionsAttemptedCount
+                  : '—'}
+              </p>
               <p className="mt-1 text-xs text-ink-muted">
-                Server-side attempts connect with Supabase &amp; Practice APIs
+                {practiceAnalytics && practiceAnalytics.questionsAttemptedCount > 0
+                  ? `${practiceAnalytics.correctCount} correct • ${practiceAnalytics.incorrectCount} incorrect`
+                  : 'Launch a session in Practice Arena to record attempts'}
               </p>
             </Card>
             <Card>
               <p className="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted">
                 Practice Accuracy
               </p>
-              <p className="mt-2 font-heading text-2xl font-extrabold text-navy">Insufficient data</p>
+              <p className="mt-2 font-heading text-2xl font-extrabold text-navy">
+                {practiceAnalytics?.overallAccuracyPercent !== null &&
+                practiceAnalytics?.overallAccuracyPercent !== undefined
+                  ? `${practiceAnalytics.overallAccuracyPercent}%`
+                  : 'Insufficient data'}
+              </p>
               <p className="mt-1 text-xs text-ink-muted">
-                Shown only after recorded practice attempts
+                Shown after at least 5 graded questions
               </p>
             </Card>
           </div>
+
+          <DashboardPracticeSection analytics={practiceAnalytics} />
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {nextConcept && (

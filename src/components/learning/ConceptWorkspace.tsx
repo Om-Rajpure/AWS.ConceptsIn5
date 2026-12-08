@@ -515,7 +515,7 @@ export function ConceptWorkspace({
                 </Link>
               )}
               <Link
-                href="/practice/clf-c02-shell-demo"
+                href={`/practice?concept=${concept.slug}`}
                 className={buttonClasses({ variant: 'ghost' })}
               >
                 Practise Questions

@@ -37,8 +37,42 @@ export async function listLearnerBookmarks(
 
   const rows = data ?? [];
   const hasMore = rows.length > limit;
-  const items = hasMore ? rows.slice(0, limit) : rows;
-  const last = items[items.length - 1];
+  const rawItems = hasMore ? rows.slice(0, limit) : rows;
+  const last = rawItems[rawItems.length - 1];
+
+  const questionIds = Array.from(
+    new Set(
+      rawItems
+        .filter((r) => r.target_type === 'question' && typeof r.question_id === 'string')
+        .map((r) => r.question_id as string),
+    ),
+  );
+
+  const safeQuestionById = new Map<
+    string,
+    {
+      question_id: string;
+      stem: string;
+      question_type: string;
+      difficulty: string;
+      exam_domain_tag: string | null;
+    }
+  >();
+
+  if (questionIds.length > 0) {
+    const { data: safeQs } = await supabase
+      .from('safe_published_questions')
+      .select('question_id, stem, question_type, difficulty, exam_domain_tag')
+      .in('question_id', questionIds);
+    for (const sq of safeQs ?? []) {
+      safeQuestionById.set(sq.question_id, sq);
+    }
+  }
+
+  const items = rawItems.map((item) => ({
+    ...item,
+    safe_question: item.question_id ? (safeQuestionById.get(item.question_id) ?? null) : null,
+  }));
 
   return {
     items,

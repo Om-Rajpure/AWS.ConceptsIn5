@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/Card';
 import { SkeletonBlock, StateNotice } from '@/components/ui/StateNotice';
 import {
   toggleBookmarkedConcept,
+  toggleBookmarkedQuestion,
   useLocalLearningState,
 } from '@/lib/learning-state';
 import { allCatalogConcepts } from '@/modules/learning/editorial-catalog';
@@ -27,6 +28,22 @@ interface ServerBookmarkItem {
     title: string;
     category: string | null;
   } | null;
+  safe_question?: {
+    question_id: string;
+    stem: string;
+    question_type: string;
+    difficulty: string;
+    exam_domain_tag: string | null;
+  } | null;
+}
+
+interface PreviewSafeQuestion {
+  questionId: string;
+  stem: string;
+  questionType: string;
+  difficulty: string;
+  domainTitle: string;
+  topicTitle: string;
 }
 
 export default function BookmarksPage() {
@@ -37,6 +54,7 @@ export default function BookmarksPage() {
   const [hasLoaded, setHasLoaded] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
+  const [previewQuestions, setPreviewQuestions] = React.useState<PreviewSafeQuestion[]>([]);
 
   const loadFromServer = React.useCallback(async () => {
     const response = await fetch('/api/v1/me/bookmarks?limit=100', {
@@ -89,6 +107,35 @@ export default function BookmarksPage() {
     };
   }, [authStatus, loadFromServer]);
 
+  const localQuestionIdsKey = localState.bookmarkedQuestionIds.join(',');
+  React.useEffect(() => {
+    if (authStatus === 'authenticated') return;
+    if (!localQuestionIdsKey) {
+      return;
+    }
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch(
+          `/api/v1/practice/questions?ids=${encodeURIComponent(localQuestionIdsKey)}`,
+          { cache: 'no-store' },
+        );
+        if (!res.ok || cancelled) return;
+        const json = (await res.json()) as { data?: { items?: PreviewSafeQuestion[] } };
+        if (!cancelled) {
+          setPreviewQuestions(json.data?.items ?? []);
+        }
+      } catch {
+        // Ignore network error on preview question enrichment
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authStatus, localQuestionIdsKey]);
+
   const handleDeleteServerBookmark = async (bookmarkId: string) => {
     setDeletingId(bookmarkId);
     setError(null);
@@ -127,7 +174,7 @@ export default function BookmarksPage() {
               Saved Items
             </h1>
             <p className="mt-1 text-sm text-ink-muted">
-              Revisit bookmarked concepts and questions stored in your account.
+              Revisit bookmarked concepts and practice questions stored in your account.
             </p>
           </div>
           <Badge tone="success">Account Sync Active</Badge>
@@ -147,7 +194,7 @@ export default function BookmarksPage() {
           <StateNotice
             kind="empty"
             title="No saved bookmarks yet"
-            description="Click Save on any concept lesson to keep it in your personal revision list."
+            description="Click Save on any concept lesson or practice question to keep it in your personal revision list."
             actionSlot={
               <div className="flex flex-wrap justify-center gap-3">
                 <Link
@@ -156,8 +203,8 @@ export default function BookmarksPage() {
                 >
                   Open Global Infrastructure
                 </Link>
-                <Link href="/learn" className={buttonClasses({ variant: 'outline' })}>
-                  Browse Paths
+                <Link href="/practice" className={buttonClasses({ variant: 'outline' })}>
+                  Open Practice Arena
                 </Link>
               </div>
             }
@@ -167,11 +214,14 @@ export default function BookmarksPage() {
         {!error && serverBookmarks.length > 0 && (
           <div className="space-y-3">
             {serverBookmarks.map((item) => {
-              const title =
-                item.concepts?.title ??
-                (item.target_type === 'question' ? 'Saved Practice Question' : 'Saved Concept');
+              const isQuestion = item.target_type === 'question';
+              const title = isQuestion
+                ? (item.safe_question?.stem ?? 'Saved Practice Question')
+                : (item.concepts?.title ?? 'Saved Concept');
               const slug = item.concepts?.slug;
-              const category = item.concepts?.category ?? 'AWS';
+              const category = isQuestion
+                ? (item.safe_question?.exam_domain_tag ?? 'Practice Question')
+                : (item.concepts?.category ?? 'AWS');
 
               return (
                 <Card key={item.id} className="p-4 sm:p-5">
@@ -182,8 +232,15 @@ export default function BookmarksPage() {
                         <Badge tone="neutral" className="capitalize">
                           {item.target_type}
                         </Badge>
+                        {item.safe_question?.difficulty && (
+                          <Badge tone="neutral" className="capitalize">
+                            {item.safe_question.difficulty}
+                          </Badge>
+                        )}
                       </div>
-                      <h2 className="font-heading text-lg font-bold text-navy">{title}</h2>
+                      <h2 className="font-heading text-base font-bold text-navy sm:text-lg">
+                        {title}
+                      </h2>
                       {item.note && (
                         <p className="mt-1 text-sm text-ink-muted">{item.note}</p>
                       )}
@@ -196,6 +253,14 @@ export default function BookmarksPage() {
                         >
                           Open
                           <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </Link>
+                      )}
+                      {isQuestion && (
+                        <Link
+                          href="/practice"
+                          className={buttonClasses({ variant: 'outline', size: 'sm' })}
+                        >
+                          Practice
                         </Link>
                       )}
                       <Button
@@ -222,6 +287,21 @@ export default function BookmarksPage() {
   const savedConcepts = allCatalogConcepts.filter((c) =>
     localState.bookmarkedSlugs.includes(c.slug),
   );
+  const visibleLocalQuestions = localState.bookmarkedQuestionIds.map((qId) => {
+    const found = previewQuestions.find((pq) => pq.questionId === qId);
+    return (
+      found ?? {
+        questionId: qId,
+        stem: 'Saved CLF-C02 Practice Question',
+        questionType: 'practice',
+        difficulty: 'medium',
+        domainTitle: 'CLF-C02 Practice',
+        topicTitle: 'Practice Arena',
+      }
+    );
+  });
+
+  const totalLocal = savedConcepts.length + visibleLocalQuestions.length;
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
@@ -231,17 +311,17 @@ export default function BookmarksPage() {
             Saved Items
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Revisit bookmarked concepts for quick exam revision.
+            Revisit bookmarked concepts and practice questions for quick exam revision.
           </p>
         </div>
         <Badge tone="navy">Local Preview Sync</Badge>
       </div>
 
-      {savedConcepts.length === 0 ? (
+      {totalLocal === 0 ? (
         <StateNotice
           kind="empty"
           title="No saved bookmarks yet"
-          description="Click Save on any concept lesson to keep it in your personal revision list."
+          description="Click Save on any concept lesson or practice question to keep it in your personal revision list."
           actionSlot={
             <div className="flex flex-wrap justify-center gap-3">
               <Link
@@ -250,8 +330,8 @@ export default function BookmarksPage() {
               >
                 Open Global Infrastructure
               </Link>
-              <Link href="/learn" className={buttonClasses({ variant: 'outline' })}>
-                Browse Paths
+              <Link href="/practice" className={buttonClasses({ variant: 'outline' })}>
+                Open Practice Arena
               </Link>
             </div>
           }
@@ -282,6 +362,40 @@ export default function BookmarksPage() {
                     size="sm"
                     aria-label={`Remove ${concept.title} from saved items`}
                     onClick={() => toggleBookmarkedConcept(concept.slug)}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          ))}
+
+          {visibleLocalQuestions.map((q) => (
+            <Card key={q.questionId} className="p-4 sm:p-5">
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div>
+                  <div className="mb-1.5 flex items-center gap-2">
+                    <Badge tone="navy">{q.domainTitle}</Badge>
+                    <Badge tone="neutral">Question</Badge>
+                    <Badge tone="neutral" className="capitalize">
+                      {q.difficulty}
+                    </Badge>
+                  </div>
+                  <h2 className="font-heading text-base font-bold text-navy">{q.stem}</h2>
+                  <p className="mt-1 text-xs text-ink-muted">{q.topicTitle}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Link
+                    href="/practice"
+                    className={buttonClasses({ variant: 'outline', size: 'sm' })}
+                  >
+                    Practice
+                  </Link>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label={`Remove saved question ${q.questionId}`}
+                    onClick={() => toggleBookmarkedQuestion(q.questionId)}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>

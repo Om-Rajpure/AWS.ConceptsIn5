@@ -1,7 +1,6 @@
 import type {
   ConceptPreviewRecord,
   LearningPathPreview,
-  PracticeQuestionPreview,
 } from './types';
 
 /**
@@ -343,61 +342,6 @@ export const sampleConceptPreview: ConceptPreviewRecord = {
     },
   ],
 };
-
-export const practiceSetsPreview = [
-  {
-    slug: 'clf-c02-shell-demo',
-    title: 'CLF-C02 Practice Arena — Shell Demo',
-    modeLabel: 'Topic Practice (UI Preview)',
-    description:
-      'Demonstrates single-select MCQ and multi-select MSQ interactions, accessibility states, and post-submit feedback layout. Production grading moves strictly server-side in Phase 5.',
-    questionCount: 2,
-    availability: 'preview' as const,
-  },
-  {
-    slug: 'iam-security-practice',
-    title: 'Domain 2: IAM & Account Security',
-    modeLabel: 'Topic Practice',
-    description: 'Question bank awaiting editorial publication in Phase 2/5.',
-    questionCount: 0,
-    availability: 'pending_editorial' as const,
-  },
-];
-
-export const practiceQuestionsPreview: PracticeQuestionPreview[] = [
-  {
-    id: 'pq-demo-1',
-    questionType: 'mcq_single',
-    topicTitle: 'Cloud Foundations (Shell Preview)',
-    difficulty: 'easy',
-    stem: 'An engineering team wants to protect a web application against a single data-center power outage while keeping resources in the same geographic area. Which deployment approach meets this goal?',
-    options: [
-      { id: 'opt-1a', key: 'A', text: 'Deploy instances across multiple Availability Zones within one AWS Region' },
-      { id: 'opt-1b', key: 'B', text: 'Place all instances in a single subnet inside one Availability Zone' },
-      { id: 'opt-1c', key: 'C', text: 'Move all backend databases exclusively to Edge Locations' },
-      { id: 'opt-1d', key: 'D', text: 'Disable health checks to reduce instance replacement' },
-    ],
-    demoCorrectKeys: ['A'],
-    demoExplanation:
-      'Deploying across multiple Availability Zones inside one Region provides physical fault isolation between separate data centers connected by low-latency links.',
-  },
-  {
-    id: 'pq-demo-2',
-    questionType: 'msq_multiple',
-    topicTitle: 'Cloud Foundations (Shell Preview)',
-    difficulty: 'medium',
-    stem: 'Which TWO characteristics describe an AWS Availability Zone? (Select two)',
-    options: [
-      { id: 'opt-2a', key: 'A', text: 'Consists of one or more discrete data centers with redundant power and networking' },
-      { id: 'opt-2b', key: 'B', text: 'Spans multiple continents to satisfy global data residency laws' },
-      { id: 'opt-2c', key: 'C', text: 'Interconnected to other AZs in the same Region via high-bandwidth, low-latency links' },
-      { id: 'opt-2d', key: 'D', text: 'Shares the exact same physical building and utility feed as every other AZ' },
-    ],
-    demoCorrectKeys: ['A', 'C'],
-    demoExplanation:
-      'Each Availability Zone contains one or more discrete data centers with independent power/cooling/security and low-latency links to other AZs in the same Region.',
-  },
-];
 
 export const adminContentPreview = [
   {
