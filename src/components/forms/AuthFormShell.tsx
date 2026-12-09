@@ -84,7 +84,12 @@ export function AuthFormShell({ initialMode = 'signin' }: { initialMode?: 'signi
         });
 
         if (signUpErr) {
-          setError(signUpErr.message || 'Unable to create account. Please try again.');
+          const msg = signUpErr.message || '';
+          setError(
+            msg.toLowerCase().includes('failed to fetch')
+              ? 'Unable to reach Supabase Auth. Verify NEXT_PUBLIC_SUPABASE_URL in .env.local (do not leave placeholder URLs) and confirm your Supabase project is active.'
+              : msg || 'Unable to create account. Please try again.',
+          );
           return;
         }
 
@@ -112,6 +117,13 @@ export function AuthFormShell({ initialMode = 'signin' }: { initialMode?: 'signi
 
       router.push(nextPath);
       router.refresh();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      setError(
+        msg.toLowerCase().includes('failed to fetch')
+          ? 'Unable to reach Supabase Auth. Verify NEXT_PUBLIC_SUPABASE_URL in .env.local (do not leave placeholder URLs) and confirm your Supabase project is active.'
+          : msg || 'Authentication request failed. Please try again.',
+      );
     } finally {
       setLoading(false);
     }
