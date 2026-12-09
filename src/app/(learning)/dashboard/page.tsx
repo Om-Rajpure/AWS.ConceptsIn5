@@ -24,6 +24,7 @@ import { Badge } from '@/components/ui/Badge';
 import { buttonClasses } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { HorizontalScrollRow } from '@/components/ui/HorizontalScrollRow';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { SkeletonBlock, StateNotice } from '@/components/ui/StateNotice';
 import { SegmentedControl } from '@/components/ui/Tabs';
@@ -295,40 +296,46 @@ export default function LearnerDashboardPage() {
             )}
           </div>
 
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <div className="rounded-xl border border-white/12 bg-white/8 p-3.5">
+          <HorizontalScrollRow
+            ariaLabel="Learning metrics"
+            className="mt-6"
+            showArrows={false}
+            fadeFromClass="from-[#2B2521]"
+            contentClassName="gap-3"
+          >
+            <div className="min-w-[168px] flex-1 shrink-0 rounded-xl border border-white/12 bg-white/8 p-3.5">
               <p className="text-xs text-white/70">Overall Progress</p>
               <p className="mt-1 font-heading text-2xl font-extrabold text-white">
                 {progressPercent}%
               </p>
               <ProgressBar value={progressPercent} label="Overall progress" className="mt-2" />
             </div>
-            <div className="rounded-xl border border-white/12 bg-white/8 p-3.5">
+            <div className="min-w-[168px] flex-1 shrink-0 rounded-xl border border-white/12 bg-white/8 p-3.5">
               <p className="text-xs text-white/70">Concepts Completed</p>
               <p className="mt-1 font-heading text-2xl font-extrabold text-white">
                 {completedCount}{' '}
                 <span className="text-sm font-medium text-white/65">/ {totalCount}</span>
               </p>
             </div>
-            <div className="rounded-xl border border-white/12 bg-white/8 p-3.5">
+            <div className="min-w-[168px] flex-1 shrink-0 rounded-xl border border-white/12 bg-white/8 p-3.5">
               <p className="text-xs text-white/70">Questions Attempted</p>
               <p className="mt-1 font-heading text-2xl font-extrabold text-white">
                 {questionsAttempted}
               </p>
             </div>
-            <div className="rounded-xl border border-white/12 bg-white/8 p-3.5">
+            <div className="min-w-[168px] flex-1 shrink-0 rounded-xl border border-white/12 bg-white/8 p-3.5">
               <p className="text-xs text-white/70">Practice Accuracy</p>
               <p className="mt-1 font-heading text-2xl font-extrabold text-soft-orange">
                 {accuracyPercent !== null ? `${accuracyPercent}%` : '—'}
               </p>
             </div>
-            <div className="col-span-2 sm:col-span-1 rounded-xl border border-white/12 bg-white/8 p-3.5">
+            <div className="min-w-[168px] flex-1 shrink-0 rounded-xl border border-white/12 bg-white/8 p-3.5">
               <p className="text-xs text-white/70">Est. Study Time</p>
               <p className="mt-1 font-heading text-2xl font-extrabold text-white">
                 {estimatedHoursLabel}
               </p>
             </div>
-          </div>
+          </HorizontalScrollRow>
         </Card>
       </section>
 
@@ -432,14 +439,18 @@ export default function LearnerDashboardPage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <HorizontalScrollRow ariaLabel="AWS Learning Paths" contentClassName="gap-4 snap-x snap-mandatory">
           {catalogPaths.map((path, index) => {
             const isFeatured = path.availability === 'featured';
             return (
               <Card
                 key={path.id}
                 variant={isFeatured ? 'featured' : 'subtle'}
-                className={index === 0 ? 'lg:col-span-8' : 'lg:col-span-4'}
+                className={
+                  index === 0
+                    ? 'w-[305px] sm:w-[480px] lg:w-[600px] shrink-0 snap-start'
+                    : 'w-[290px] sm:w-[340px] lg:w-[380px] shrink-0 snap-start'
+                }
               >
                 <div className="flex h-full flex-col justify-between gap-4">
                   <div>
@@ -498,7 +509,7 @@ export default function LearnerDashboardPage() {
               </Card>
             );
           })}
-        </div>
+        </HorizontalScrollRow>
       </section>
 
       {/* C. Explore AWS Concepts by Category */}
@@ -520,7 +531,10 @@ export default function LearnerDashboardPage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <HorizontalScrollRow
+          ariaLabel="Explore AWS concepts categories"
+          contentClassName="gap-4 snap-x snap-mandatory"
+        >
           {categoryGroups.map((group) => {
             const doneInCat = group.concepts.filter((c) =>
               completedSlugs.includes(c.slug),
@@ -530,7 +544,11 @@ export default function LearnerDashboardPage() {
                 ? Math.round((doneInCat / group.concepts.length) * 100)
                 : 0;
             return (
-              <Card key={group.name} interactive className="flex flex-col justify-between gap-4">
+              <Card
+                key={group.name}
+                interactive
+                className="flex w-[275px] sm:w-[310px] shrink-0 snap-start flex-col justify-between gap-4"
+              >
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF3E8] text-orange">
@@ -569,7 +587,7 @@ export default function LearnerDashboardPage() {
               </Card>
             );
           })}
-        </div>
+        </HorizontalScrollRow>
       </section>
 
       {/* E. Practice Overview + Guided Labs */}
@@ -579,55 +597,59 @@ export default function LearnerDashboardPage() {
       {/* F. Quick Actions Strip */}
       <section aria-label="Quick actions" className="space-y-3">
         <h2 className="font-heading text-lg font-extrabold text-navy">Quick Shortcuts</h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <HorizontalScrollRow ariaLabel="Quick shortcuts" contentClassName="gap-3">
           <Link
             href="/concepts"
-            className="flex items-center justify-between rounded-2xl border border-border-subtle bg-surface p-4 transition-all hover:border-orange/45 hover:bg-surface-warm"
+            className="flex min-w-[215px] flex-1 shrink-0 items-center justify-between rounded-2xl border border-border-subtle bg-surface p-4 transition-all hover:border-orange/45 hover:bg-surface-warm"
           >
             <div className="flex items-center gap-3">
               <BookOpen className="h-5 w-5 text-orange" aria-hidden="true" />
-              <span className="font-heading text-sm font-bold text-navy">
+              <span className="font-heading text-sm font-bold text-navy whitespace-nowrap">
                 Explore All Concepts
               </span>
             </div>
-            <ArrowRight className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4 text-ink-muted shrink-0" aria-hidden="true" />
           </Link>
 
           <Link
             href="/practice"
-            className="flex items-center justify-between rounded-2xl border border-border-subtle bg-surface p-4 transition-all hover:border-orange/45 hover:bg-surface-warm"
+            className="flex min-w-[205px] flex-1 shrink-0 items-center justify-between rounded-2xl border border-border-subtle bg-surface p-4 transition-all hover:border-orange/45 hover:bg-surface-warm"
           >
             <div className="flex items-center gap-3">
               <Target className="h-5 w-5 text-orange" aria-hidden="true" />
-              <span className="font-heading text-sm font-bold text-navy">Start Practice</span>
+              <span className="font-heading text-sm font-bold text-navy whitespace-nowrap">
+                Start Practice
+              </span>
             </div>
-            <ArrowRight className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4 text-ink-muted shrink-0" aria-hidden="true" />
           </Link>
 
           <Link
             href="/labs"
-            className="flex items-center justify-between rounded-2xl border border-border-subtle bg-surface p-4 transition-all hover:border-orange/45 hover:bg-surface-warm"
+            className="flex min-w-[205px] flex-1 shrink-0 items-center justify-between rounded-2xl border border-border-subtle bg-surface p-4 transition-all hover:border-orange/45 hover:bg-surface-warm"
           >
             <div className="flex items-center gap-3">
               <FlaskConical className="h-5 w-5 text-orange" aria-hidden="true" />
-              <span className="font-heading text-sm font-bold text-navy">Open Guided Labs</span>
+              <span className="font-heading text-sm font-bold text-navy whitespace-nowrap">
+                Open Guided Labs
+              </span>
             </div>
-            <ArrowRight className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4 text-ink-muted shrink-0" aria-hidden="true" />
           </Link>
 
           <Link
             href="/bookmarks"
-            className="flex items-center justify-between rounded-2xl border border-border-subtle bg-surface p-4 transition-all hover:border-orange/45 hover:bg-surface-warm"
+            className="flex min-w-[215px] flex-1 shrink-0 items-center justify-between rounded-2xl border border-border-subtle bg-surface p-4 transition-all hover:border-orange/45 hover:bg-surface-warm"
           >
             <div className="flex items-center gap-3">
               <Bookmark className="h-5 w-5 text-orange" aria-hidden="true" />
-              <span className="font-heading text-sm font-bold text-navy">
+              <span className="font-heading text-sm font-bold text-navy whitespace-nowrap">
                 View Saved Concepts
               </span>
             </div>
-            <ArrowRight className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4 text-ink-muted shrink-0" aria-hidden="true" />
           </Link>
-        </div>
+        </HorizontalScrollRow>
       </section>
     </div>
   );

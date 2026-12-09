@@ -16,6 +16,7 @@ import { useSessionStatus } from '@/components/auth/SessionStatusProvider';
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClasses } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { HorizontalScrollRow } from '@/components/ui/HorizontalScrollRow';
 import { SkeletonBlock, StateNotice } from '@/components/ui/StateNotice';
 import {
   removeSavedNote,
@@ -472,7 +473,7 @@ export default function BookmarksPage() {
 
       {/* Filter Tabs + Search + Category Select */}
       <div className="space-y-3">
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        <HorizontalScrollRow ariaLabel="Saved item filter tabs" contentClassName="items-center gap-2">
           {(
             [
               { id: 'all', label: 'All Saved' },
@@ -487,7 +488,7 @@ export default function BookmarksPage() {
               type="button"
               onClick={() => setSectionFilter(tab.id)}
               className={cn(
-                'shrink-0 min-h-[38px] rounded-full border px-3.5 text-xs font-heading font-semibold transition-colors cursor-pointer',
+                'shrink-0 whitespace-nowrap min-h-[38px] rounded-full border px-3.5 text-xs font-heading font-semibold transition-colors cursor-pointer',
                 sectionFilter === tab.id
                   ? 'border-orange bg-orange text-white'
                   : 'border-border-subtle bg-surface text-ink-muted hover:border-orange/45 hover:text-navy',
@@ -496,7 +497,7 @@ export default function BookmarksPage() {
               {tab.label}
             </button>
           ))}
-        </div>
+        </HorizontalScrollRow>
 
         <Card>
           <div className="flex flex-col gap-3 sm:flex-row">

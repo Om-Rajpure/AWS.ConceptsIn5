@@ -336,4 +336,111 @@ describe('Phase 5 Practice Arena UI workflows', () => {
 
     vi.unstubAllGlobals();
   });
+
+  it('orders practice buttons Previous | Check Answer | Finish & Submit | Next and emphasizes Next', async () => {
+    const user = userEvent.setup();
+    const sessionId = '44444444-4444-4444-8444-444444444444';
+    const q1VerId = '55555555-5555-4555-8555-555555555551';
+    const q2VerId = '55555555-5555-4555-8555-555555555552';
+
+    const twoQuestionSession = {
+      id: sessionId,
+      sessionType: 'practice',
+      selectionType: 'mixed',
+      selectionLabel: 'Mixed CLF-C02 Practice',
+      status: 'in_progress',
+      feedbackMode: 'immediate',
+      startedAt: '2026-12-09T07:00:00Z',
+      submittedAt: null,
+      questionCount: 2,
+      answeredCount: 0,
+      questions: [
+        {
+          questionId: '55555555-0000-4000-8000-000000000010',
+          questionVersionId: q1VerId,
+          questionCode: 'Q-1',
+          questionType: 'mcq_single',
+          stem: 'Question 1 stem?',
+          scenarioContext: null,
+          difficulty: 'easy',
+          domainSlug: 'cloud-concepts',
+          domainTitle: 'Domain 1',
+          topicSlug: 'cloud-computing-foundations',
+          topicTitle: 'Cloud Foundations',
+          conceptSlug: 'traditional-vs-cloud-and-virtualization',
+          examDomainTag: 'Domain 1',
+          editorialStatus: 'reviewed_ready',
+          options: [
+            { id: '66666666-6666-4666-8666-666666666601', key: 'A', text: 'Option A1' },
+            { id: '66666666-6666-4666-8666-666666666602', key: 'B', text: 'Option B1' },
+          ],
+        },
+        {
+          questionId: '55555555-0000-4000-8000-000000000011',
+          questionVersionId: q2VerId,
+          questionCode: 'Q-2',
+          questionType: 'mcq_single',
+          stem: 'Question 2 stem?',
+          scenarioContext: null,
+          difficulty: 'medium',
+          domainSlug: 'cloud-concepts',
+          domainTitle: 'Domain 1',
+          topicSlug: 'cloud-computing-foundations',
+          topicTitle: 'Cloud Foundations',
+          conceptSlug: 'aws-global-infrastructure',
+          examDomainTag: 'Domain 1',
+          editorialStatus: 'reviewed_ready',
+          options: [
+            { id: '66666666-6666-4666-8666-666666666603', key: 'A', text: 'Option A2' },
+            { id: '66666666-6666-4666-8666-666666666604', key: 'B', text: 'Option B2' },
+          ],
+        },
+      ],
+      feedbackByVersionId: {},
+      draftSelectionsByVersionId: {},
+      markedQuestionVersionIds: [],
+    };
+
+    const fetchMock = vi.fn().mockImplementation(async () => ({
+      ok: true,
+      json: async () => ({ data: twoQuestionSession }),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<PracticeSessionRunner sessionSlugOrId={sessionId} />);
+    expect(await screen.findByText('Question 1 stem?')).toBeInTheDocument();
+
+    const actionBar = screen.getByTestId('practice-action-bar');
+    const buttons = Array.from(actionBar.querySelectorAll('button')).map((b) =>
+      (b.textContent ?? '').trim(),
+    );
+    expect(buttons).toEqual(['Previous', 'Check Answer', 'Finish & Submit', 'Next']);
+
+    const nextBtn = screen.getByRole('button', { name: /^Next$/i });
+    const finishBtn = screen.getByRole('button', { name: /Finish & Submit/i });
+    const prevBtn = screen.getByRole('button', { name: /^Previous$/i });
+    const checkBtn = screen.getByRole('button', { name: /Check Answer/i });
+
+    expect(prevBtn).toBeDisabled();
+    expect(checkBtn).toBeDisabled();
+    expect(nextBtn).toBeEnabled();
+    expect(nextBtn.className).toContain('bg-[#C65D25]');
+    expect(nextBtn.className).toContain('text-white');
+    expect(finishBtn.className).toContain('border-[#E8E3DD]');
+    expect(finishBtn.className).toContain('bg-surface');
+
+    // Clicking Next advances to Question 2 without opening submit confirmation
+    await user.click(nextBtn);
+    expect(await screen.findByText('Question 2 stem?')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', { name: /Submit Practice Session\?/i }),
+    ).not.toBeInTheDocument();
+
+    // On final question: Previous is enabled, Next is safely disabled, Finish & Submit remains enabled
+    expect(screen.getByRole('button', { name: /^Previous$/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /^Next$/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Finish & Submit/i })).toBeEnabled();
+
+    vi.unstubAllGlobals();
+  });
 });

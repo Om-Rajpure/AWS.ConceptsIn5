@@ -18,6 +18,7 @@ import { Badge, LearningStatusBadge, type LearningStatus } from '@/components/ui
 import { Button, buttonClasses } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { HorizontalScrollRow } from '@/components/ui/HorizontalScrollRow';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import {
   toggleBookmarkedConcept,
@@ -173,33 +174,34 @@ export function AllConceptsClient() {
         </div>
       </Card>
 
-      {/* Category Pills (horizontally scrollable on mobile) */}
-      <div
-        role="tablist"
-        aria-label="Filter concepts by AWS category"
-        className="flex items-center gap-2 overflow-x-auto pb-1"
+      {/* Category Pills (horizontally scrollable single row) */}
+      <HorizontalScrollRow
+        ariaLabel="Concept categories"
+        contentClassName="items-center gap-2"
       >
-        {categoryNames.map((name) => {
-          const active = selectedCategory === name;
-          return (
-            <button
-              key={name}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setSelectedCategory(name)}
-              className={cn(
-                'shrink-0 min-h-[40px] rounded-full border px-4 text-xs sm:text-sm font-heading font-semibold transition-all cursor-pointer',
-                active
-                  ? 'border-orange bg-orange text-white shadow-xs'
-                  : 'border-border-subtle bg-surface text-ink-muted hover:border-orange/45 hover:text-navy',
-              )}
-            >
-              {name}
-            </button>
-          );
-        })}
-      </div>
+        <div role="tablist" aria-label="Filter concepts by AWS category" className="flex flex-nowrap items-center gap-2">
+          {categoryNames.map((name) => {
+            const active = selectedCategory === name;
+            return (
+              <button
+                key={name}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSelectedCategory(name)}
+                className={cn(
+                  'shrink-0 whitespace-nowrap min-h-[40px] rounded-full border px-4 text-xs sm:text-sm font-heading font-semibold transition-all cursor-pointer',
+                  active
+                    ? 'border-orange bg-orange text-white shadow-xs'
+                    : 'border-border-subtle bg-surface text-ink-muted hover:border-orange/45 hover:text-navy',
+                )}
+              >
+                {name}
+              </button>
+            );
+          })}
+        </div>
+      </HorizontalScrollRow>
 
       {/* Search, Filter & View Controls */}
       <Card>

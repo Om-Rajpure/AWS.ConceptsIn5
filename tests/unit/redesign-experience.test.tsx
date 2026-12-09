@@ -155,6 +155,16 @@ describe('OS7 / ConceptsIn5 UI/UX Redesign & Interactive Features', () => {
     expect(screen.getByRole('heading', { name: 'AWS Learning Paths' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Explore AWS Concepts' })).toBeInTheDocument();
     expect(screen.getByText('Explore All Concepts')).toBeInTheDocument();
+
+    // Verify independent horizontal scroll regions exist on Dashboard
+    const pathsRegion = screen.getByRole('region', { name: 'AWS Learning Paths' });
+    const categoriesRegion = screen.getByRole('region', {
+      name: 'Explore AWS concepts categories',
+    });
+    expect(pathsRegion.className).toContain('overflow-x-auto');
+    expect(pathsRegion.className).toContain('overscroll-x-contain');
+    expect(categoriesRegion.className).toContain('overflow-x-auto');
+    expect(categoriesRegion.className).toContain('flex-nowrap');
   });
 
   it('renders Saved page with filter tabs and personal revision notes', () => {

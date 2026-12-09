@@ -5,6 +5,7 @@ import { Check, ChevronLeft, ChevronRight, RotateCw, Sparkles } from 'lucide-rea
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { HorizontalScrollRow } from '@/components/ui/HorizontalScrollRow';
 import { setFlashcardStatus, useLocalLearningState } from '@/lib/learning-state';
 import { cn } from '@/lib/utils';
 
@@ -54,6 +55,42 @@ export function FlashcardDeck({
           {needsReview && <Badge tone="warning">Marked for Revision</Badge>}
         </div>
       </div>
+
+      <HorizontalScrollRow
+        ariaLabel="Flashcard quick navigation"
+        showArrows={false}
+        fadeFromClass="from-[#FFF7EE]"
+        contentClassName="items-center gap-2"
+      >
+        {cards.map((card, cardIdx) => {
+          const cardKnown = learningState.flashcardKnownKeys.includes(card.id);
+          const cardReview = learningState.flashcardReviewKeys.includes(card.id);
+          const selectedCard = cardIdx === safeIdx;
+          return (
+            <button
+              key={card.id}
+              type="button"
+              onClick={() => {
+                setFlipped(false);
+                setIndex(cardIdx);
+              }}
+              aria-current={selectedCard ? 'true' : undefined}
+              className={cn(
+                'shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-heading font-semibold transition-colors cursor-pointer',
+                selectedCard
+                  ? 'border-orange bg-orange text-white'
+                  : cardKnown
+                    ? 'border-success/40 bg-success/10 text-success'
+                    : cardReview
+                      ? 'border-warning/40 bg-warning/10 text-warning'
+                      : 'border-border-subtle bg-surface text-ink-muted hover:text-navy',
+              )}
+            >
+              Card {cardIdx + 1}
+            </button>
+          );
+        })}
+      </HorizontalScrollRow>
 
       <button
         type="button"

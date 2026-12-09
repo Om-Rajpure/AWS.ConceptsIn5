@@ -16,6 +16,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClasses } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { Card } from '@/components/ui/Card';
+import { HorizontalScrollRow } from '@/components/ui/HorizontalScrollRow';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { SkeletonBlock, StateNotice } from '@/components/ui/StateNotice';
 import { SegmentedControl } from '@/components/ui/Tabs';
@@ -280,7 +281,10 @@ export function PracticeHubClient() {
           <Badge tone="navy">{matchedAvailableCount} matching question(s)</Badge>
         </div>
 
-        <div className="overflow-x-auto pb-1">
+        <HorizontalScrollRow
+          ariaLabel="Practice configuration scope tabs"
+          fadeFromClass="from-surface"
+        >
           <SegmentedControl
             ariaLabel="Practice selection scope"
             value={scope}
@@ -293,7 +297,7 @@ export function PracticeHubClient() {
               { id: 'path', label: 'By Path' },
             ]}
           />
-        </div>
+        </HorizontalScrollRow>
 
         {scope === 'path' && (
           <div className="space-y-2">
@@ -487,12 +491,20 @@ export function PracticeHubClient() {
           </div>
           <Layers className="h-5 w-5 text-cloud-blue" aria-hidden="true" />
         </div>
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <HorizontalScrollRow
+          ariaLabel="CLF-C02 Domain Balance"
+          className="mt-4"
+          fadeFromClass="from-surface"
+          contentClassName="gap-3 snap-x snap-mandatory"
+        >
           {availability.officialWeights.map((w) => (
-            <div key={w.domainSlug} className="rounded-xl border border-border-subtle bg-canvas p-3.5">
+            <div
+              key={w.domainSlug}
+              className="w-[265px] sm:w-[300px] flex-1 shrink-0 snap-start rounded-xl border border-border-subtle bg-canvas p-3.5"
+            >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-heading text-sm font-bold text-navy">{w.domainTitle}</span>
-                <Badge tone="neutral">{w.officialWeightPercent}% official weight</Badge>
+                <Badge tone="neutral">{w.officialWeightPercent}% weight</Badge>
               </div>
               <div className="mt-2">
                 <ProgressBar
@@ -504,7 +516,7 @@ export function PracticeHubClient() {
               </div>
             </div>
           ))}
-        </div>
+        </HorizontalScrollRow>
       </Card>
 
       {/* Recent Sessions & Retry */}

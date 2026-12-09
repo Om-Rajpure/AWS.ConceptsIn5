@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClasses } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { Card } from '@/components/ui/Card';
+import { HorizontalScrollRow } from '@/components/ui/HorizontalScrollRow';
 import { Modal } from '@/components/ui/Modal';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { SkeletonBlock, StateNotice } from '@/components/ui/StateNotice';
@@ -481,47 +482,50 @@ export function PracticeSessionRunner({ sessionSlugOrId }: { sessionSlugOrId: st
       </div>
 
       {/* Question Navigator Strip */}
-      <div
-        role="navigation"
-        aria-label="Question navigator"
-        className="flex flex-wrap gap-1.5 rounded-xl border border-border-subtle bg-surface p-2.5"
+      <HorizontalScrollRow
+        ariaLabel="Question navigator"
+        fadeFromClass="from-surface"
+        className="rounded-xl border border-border-subtle bg-surface p-2"
+        contentClassName="items-center gap-1.5 pb-0"
       >
-        {session.questions.map((q, idx) => {
-          const fb = feedbackMap[q.questionVersionId];
-          const hasAns = (selections[q.questionVersionId]?.length ?? 0) > 0;
-          const isCurr = idx === currentIndex;
-          const flagged = markedSet.has(q.questionVersionId);
+        <div role="navigation" aria-label="Question navigator" className="flex flex-nowrap items-center gap-1.5">
+          {session.questions.map((q, idx) => {
+            const fb = feedbackMap[q.questionVersionId];
+            const hasAns = (selections[q.questionVersionId]?.length ?? 0) > 0;
+            const isCurr = idx === currentIndex;
+            const flagged = markedSet.has(q.questionVersionId);
 
-          return (
-            <button
-              key={q.questionVersionId}
-              type="button"
-              onClick={() => setCurrentIndex(idx)}
-              aria-label={`Jump to question ${idx + 1}${flagged ? ' (flagged)' : ''}`}
-              aria-current={isCurr ? 'step' : undefined}
-              className={cn(
-                'relative flex h-9 min-w-[36px] items-center justify-center rounded-lg border px-2 font-mono text-xs font-bold transition-colors cursor-pointer',
-                isCurr && 'ring-2 ring-orange ring-offset-1',
-                fb
-                  ? fb.isCorrect
-                    ? 'border-success bg-success/12 text-success'
-                    : 'border-error bg-error/12 text-error'
-                  : hasAns
-                    ? 'border-cloud-blue bg-cloud-blue/10 text-cloud-blue'
-                    : 'border-border-subtle bg-canvas text-ink-muted hover:text-navy',
-              )}
-            >
-              {idx + 1}
-              {flagged && (
-                <span
-                  aria-hidden="true"
-                  className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-warning"
-                />
-              )}
-            </button>
-          );
-        })}
-      </div>
+            return (
+              <button
+                key={q.questionVersionId}
+                type="button"
+                onClick={() => setCurrentIndex(idx)}
+                aria-label={`Jump to question ${idx + 1}${flagged ? ' (flagged)' : ''}`}
+                aria-current={isCurr ? 'step' : undefined}
+                className={cn(
+                  'relative shrink-0 flex h-9 min-w-[36px] items-center justify-center rounded-lg border px-2 font-mono text-xs font-bold transition-colors cursor-pointer',
+                  isCurr && 'ring-2 ring-orange ring-offset-1',
+                  fb
+                    ? fb.isCorrect
+                      ? 'border-success bg-success/12 text-success'
+                      : 'border-error bg-error/12 text-error'
+                    : hasAns
+                      ? 'border-cloud-blue bg-cloud-blue/10 text-cloud-blue'
+                      : 'border-border-subtle bg-canvas text-ink-muted hover:text-navy',
+                )}
+              >
+                {idx + 1}
+                {flagged && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-warning"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </HorizontalScrollRow>
 
       <ProgressBar
         label={`${answeredCount} of ${session.questions.length} answered`}
@@ -612,16 +616,20 @@ export function PracticeSessionRunner({ sessionSlugOrId }: { sessionSlugOrId: st
           </p>
         )}
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <Button
-            variant="outline"
-            disabled={currentIndex === 0}
-            onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-          >
-            Previous
-          </Button>
+        <div
+          data-testid="practice-action-bar"
+          className="mt-6 flex flex-col gap-3 border-t border-border-subtle pt-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              variant="outline"
+              disabled={currentIndex === 0}
+              onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Previous
+            </Button>
 
-          <div className="flex flex-wrap items-center gap-2">
             {session.feedbackMode === 'immediate' && !isGraded && (
               <Button
                 variant="secondary"
@@ -632,20 +640,35 @@ export function PracticeSessionRunner({ sessionSlugOrId }: { sessionSlugOrId: st
                 Check Answer
               </Button>
             )}
+          </div>
 
-            {currentIndex < session.questions.length - 1 && (
-              <Button variant="outline" onClick={() => setCurrentIndex((i) => i + 1)}>
-                Next
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            )}
-
+          <div className="flex items-center justify-between gap-2.5 sm:justify-end">
             <Button
-              variant="primary"
+              variant="outline"
+              className="border-[#E8E3DD] bg-surface text-ink hover:bg-canvas hover:border-orange/40"
               onClick={() => setConfirmOpen(true)}
             >
               <Send className="h-4 w-4" aria-hidden="true" />
               Finish &amp; Submit
+            </Button>
+
+            <Button
+              variant="primary"
+              disabled={currentIndex >= session.questions.length - 1}
+              title={
+                currentIndex >= session.questions.length - 1
+                  ? 'You are on the final question — click Finish & Submit to grade your session'
+                  : 'Go to next question'
+              }
+              className="bg-[#C65D25] hover:bg-[#A94B1C] text-white font-bold shadow-sm px-5"
+              onClick={() => {
+                if (currentIndex < session.questions.length - 1) {
+                  setCurrentIndex((i) => i + 1);
+                }
+              }}
+            >
+              Next
+              <ArrowRight className="h-4 w-4 text-white" aria-hidden="true" />
             </Button>
           </div>
         </div>
