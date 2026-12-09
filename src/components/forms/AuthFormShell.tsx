@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/FormControls';
 import { SegmentedControl } from '@/components/ui/Tabs';
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { isSupabaseConfigured } from '@/lib/env';
 import { sanitizeRedirectPath } from '@/lib/security/redirect';
 
 type AuthMode = 'signin' | 'signup' | 'recovery';
@@ -18,6 +19,7 @@ type AuthMode = 'signin' | 'signup' | 'recovery';
 export function AuthFormShell({ initialMode = 'signin' }: { initialMode?: 'signin' | 'signup' }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const supabaseReady = isSupabaseConfigured();
   const nextPath = sanitizeRedirectPath(searchParams.get('next'), '/dashboard');
   const callbackError = searchParams.get('error');
 
@@ -217,6 +219,13 @@ export function AuthFormShell({ initialMode = 'signin' }: { initialMode?: 'signi
             {notice && (
               <Callout variant="info" title="Notice">
                 <p>{notice}</p>
+                {!supabaseReady && (
+                  <p className="mt-2">
+                    <Link href="/dashboard" className="font-semibold text-cloud-blue underline">
+                      Continue in Local Preview Dashboard &rarr;
+                    </Link>
+                  </p>
+                )}
               </Callout>
             )}
 
@@ -256,8 +265,11 @@ export function AuthFormShell({ initialMode = 'signin' }: { initialMode?: 'signi
               </button>
             )}
             <span className="inline-flex items-center gap-1">
-              <ShieldCheck className="h-3.5 w-3.5 text-success" aria-hidden="true" />
-              Supabase Auth
+              <ShieldCheck
+                className={`h-3.5 w-3.5 ${supabaseReady ? 'text-success' : 'text-ink-muted'}`}
+                aria-hidden="true"
+              />
+              {supabaseReady ? 'Supabase Auth' : 'Local Preview Mode'}
             </span>
           </div>
 
