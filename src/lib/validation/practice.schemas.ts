@@ -23,6 +23,7 @@ export const createPracticeSessionSchema = z
     topicId: uuidSchema.optional(),
     conceptSlug: z.string().trim().min(2).max(120).optional(),
     difficulty: z.enum(['all', 'easy', 'medium', 'hard']).default('all'),
+    questionType: z.enum(['all', 'mcq_single', 'msq_multiple']).optional(),
     questionCount: z.coerce.number().int().min(1).max(50).default(10),
     feedbackMode: z.enum(PRACTICE_FEEDBACK_MODES).default('immediate'),
     sourceSessionId: z.string().trim().min(3).max(128).optional(),

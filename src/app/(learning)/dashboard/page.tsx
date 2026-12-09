@@ -2,7 +2,18 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowRight, Bookmark, BookOpen, Compass, Target } from 'lucide-react';
+import {
+  ArrowRight,
+  Bookmark,
+  BookOpen,
+  Clock,
+  Compass,
+  Flame,
+  FlaskConical,
+  PlayCircle,
+  Sparkles,
+  Target,
+} from 'lucide-react';
 import { useSessionStatus } from '@/components/auth/SessionStatusProvider';
 import {
   DashboardLabsSection,
@@ -12,11 +23,13 @@ import { DashboardPracticeSection } from '@/components/dashboard/DashboardPracti
 import { Badge } from '@/components/ui/Badge';
 import { buttonClasses } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { SkeletonBlock, StateNotice } from '@/components/ui/StateNotice';
 import { SegmentedControl } from '@/components/ui/Tabs';
-import { useLocalLearningState } from '@/lib/learning-state';
-import { allCatalogConcepts } from '@/modules/learning/editorial-catalog';
+import { computeStreakDays, useLocalLearningState } from '@/lib/learning-state';
+import { allCatalogConcepts, catalogPaths } from '@/modules/learning/editorial-catalog';
+import { buildCategoryGroups, getConceptStudyMeta } from '@/modules/learning/catalog-meta';
 import type { PracticeAnalyticsDto } from '@/modules/practice/practice.types';
 
 type DashboardPreviewMode = 'empty' | 'returning';
@@ -54,6 +67,8 @@ export default function LearnerDashboardPage() {
   const [practiceAnalytics, setPracticeAnalytics] = React.useState<PracticeAnalyticsDto | null>(null);
   const [labsProgress, setLabsProgress] = React.useState<DashboardLabsSummary | null>(null);
   const [serverError, setServerError] = React.useState<string | null>(null);
+
+  const categoryGroups = React.useMemo(() => buildCategoryGroups(), []);
 
   const fetchSummaryFromServer = React.useCallback(async () => {
     const [response, practiceRes, labsRes] = await Promise.all([
@@ -160,7 +175,6 @@ export default function LearnerDashboardPage() {
   if (authStatus === 'loading' || (authStatus === 'authenticated' && !serverSummary && !serverError)) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
-        <SkeletonBlock className="h-12 w-72" />
         <SkeletonBlock className="h-44 w-full" />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <SkeletonBlock className="h-28" />
@@ -185,474 +199,436 @@ export default function LearnerDashboardPage() {
     );
   }
 
-  // Authenticated server-backed view (never mixes stale localStorage over server state)
-  if (authStatus === 'authenticated' && serverSummary) {
-    const { resumeItem, nextRecommendedConcept, summary } = serverSummary;
-    const isEmpty = summary.completedConceptsCount === 0 && !resumeItem;
-    const greetingName = user?.displayName || user?.email?.split('@')[0] || 'Learner';
-    const totalCount =
-      summary.totalPublishedConceptsCount > 0
-        ? summary.totalPublishedConceptsCount
-        : allCatalogConcepts.filter((c) => c.readiness === 'reviewed_ready').length;
+  const isAuthSync = authStatus === 'authenticated' && serverSummary !== null;
+  const totalCatalogCount = allCatalogConcepts.length;
+  const completedSlugs =
+    !isAuthSync && previewMode === 'empty' ? [] : learningState.completedSlugs;
+  const completedCount = isAuthSync
+    ? serverSummary!.summary.completedConceptsCount
+    : completedSlugs.length;
+  const totalCount =
+    isAuthSync && serverSummary!.summary.totalPublishedConceptsCount > 0
+      ? Math.max(serverSummary!.summary.totalPublishedConceptsCount, totalCatalogCount)
+      : totalCatalogCount;
+  const progressPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
-    const resumeSlug = resumeItem?.concepts?.slug ?? 'traditional-vs-cloud-and-virtualization';
-    const resumeTitle =
-      resumeItem?.concepts?.title ?? 'Traditional Computing, Virtualization & Hypervisors';
+  const greetingName = isAuthSync
+    ? user?.displayName || user?.email?.split('@')[0] || 'Learner'
+    : 'Learner';
+  const streakDays = computeStreakDays(learningState.activeDates);
 
-    return (
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
-        <div className="flex flex-col justify-between gap-4 border-b border-border-subtle pb-5 sm:flex-row sm:items-center">
+  const questionsAttempted = isAuthSync
+    ? serverSummary!.summary.questionsAttemptedCount
+    : (practiceAnalytics?.questionsAttemptedCount ?? 0);
+  const accuracyPercent = isAuthSync
+    ? serverSummary!.summary.accuracyPercent
+    : (practiceAnalytics?.overallAccuracyPercent ?? null);
+
+  const totalEstimatedMinutesCompleted = allCatalogConcepts
+    .filter((c) => completedSlugs.includes(c.slug))
+    .reduce((acc, c) => acc + getConceptStudyMeta(c).estimatedMinutes, 0);
+  const estimatedHoursLabel =
+    totalEstimatedMinutesCompleted > 0
+      ? `${(totalEstimatedMinutesCompleted / 60).toFixed(1)} hrs`
+      : '0.0 hrs';
+
+  const resumeSlug = isAuthSync
+    ? (serverSummary!.resumeItem?.concepts?.slug ??
+      serverSummary!.nextRecommendedConcept?.slug ??
+      allCatalogConcepts[0]!.slug)
+    : (learningState.lastVisitedSlug ?? allCatalogConcepts[0]!.slug);
+  const resumeConcept =
+    allCatalogConcepts.find((c) => c.slug === resumeSlug) ?? allCatalogConcepts[0]!;
+
+  const dailySuggested =
+    allCatalogConcepts.find(
+      (c) => c.slug !== resumeConcept.slug && !completedSlugs.includes(c.slug),
+    ) ??
+    allCatalogConcepts.find((c) => !completedSlugs.includes(c.slug)) ??
+    allCatalogConcepts[0]!;
+
+  const clfTotalMinutes = allCatalogConcepts.reduce(
+    (acc, c) => acc + getConceptStudyMeta(c).estimatedMinutes,
+    0,
+  );
+  const clfEstHours = (clfTotalMinutes / 60).toFixed(1);
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 space-y-8">
+      {/* A. Hero Welcome & Stats Strip */}
+      <section aria-label="Welcome and learning stats">
+        <Card variant="dark" className="relative overflow-hidden">
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+            <div className="max-w-2xl space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="orange" className="border-soft-orange/40 bg-orange/25 text-[#FFD7B3]">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  {isAuthSync ? 'Account Sync Active' : 'Interactive Learning Hub'}
+                </Badge>
+                <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-xs font-semibold text-white/90">
+                  <Flame className="h-3.5 w-3.5 text-soft-orange" aria-hidden="true" />
+                  {streakDays > 0 ? `${streakDays}-day streak` : 'Start your streak today'}
+                </span>
+              </div>
+
+              <h1 className="font-heading text-2xl font-extrabold text-white sm:text-3xl">
+                Welcome back, {greetingName}!
+              </h1>
+              <p className="text-sm text-white/80 sm:text-base">
+                Your AWS learning journey continues. Explore concepts in any order, practise
+                confidently, and build practical cloud skills.
+              </p>
+            </div>
+
+            {!isAuthSync && (
+              <div className="shrink-0 rounded-xl border border-white/15 bg-white/10 p-1.5 backdrop-blur-xs">
+                <SegmentedControl
+                  ariaLabel="Dashboard preview state"
+                  value={previewMode}
+                  onChange={setPreviewMode}
+                  options={[
+                    { id: 'returning', label: 'Active Workspace' },
+                    { id: 'empty', label: 'New Learner' },
+                  ]}
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <div className="rounded-xl border border-white/12 bg-white/8 p-3.5">
+              <p className="text-xs text-white/70">Overall Progress</p>
+              <p className="mt-1 font-heading text-2xl font-extrabold text-white">
+                {progressPercent}%
+              </p>
+              <ProgressBar value={progressPercent} label="Overall progress" className="mt-2" />
+            </div>
+            <div className="rounded-xl border border-white/12 bg-white/8 p-3.5">
+              <p className="text-xs text-white/70">Concepts Completed</p>
+              <p className="mt-1 font-heading text-2xl font-extrabold text-white">
+                {completedCount}{' '}
+                <span className="text-sm font-medium text-white/65">/ {totalCount}</span>
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/12 bg-white/8 p-3.5">
+              <p className="text-xs text-white/70">Questions Attempted</p>
+              <p className="mt-1 font-heading text-2xl font-extrabold text-white">
+                {questionsAttempted}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/12 bg-white/8 p-3.5">
+              <p className="text-xs text-white/70">Practice Accuracy</p>
+              <p className="mt-1 font-heading text-2xl font-extrabold text-soft-orange">
+                {accuracyPercent !== null ? `${accuracyPercent}%` : '—'}
+              </p>
+            </div>
+            <div className="col-span-2 sm:col-span-1 rounded-xl border border-white/12 bg-white/8 p-3.5">
+              <p className="text-xs text-white/70">Est. Study Time</p>
+              <p className="mt-1 font-heading text-2xl font-extrabold text-white">
+                {estimatedHoursLabel}
+              </p>
+            </div>
+          </div>
+        </Card>
+      </section>
+
+      {/* D & Daily Learning Row: Continue Learning + Daily Learning Target */}
+      <section aria-label="Continue learning and daily focus" className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <Card variant="warm" className="lg:col-span-7 flex flex-col justify-between gap-5">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-heading text-2xl font-extrabold text-navy sm:text-3xl">
-                {isEmpty
-                  ? `Welcome, ${greetingName}`
-                  : `Good to see you again, ${greetingName}`}
-              </h1>
-              <Badge tone="success">Account Sync Active</Badge>
+              <Badge tone="orange">Continue Learning</Badge>
+              <span className="text-xs font-medium text-ink-muted">
+                {resumeConcept.category}
+              </span>
+              {learningState.lastVisitedAt && !isAuthSync && (
+                <span className="text-xs text-ink-muted">
+                  &bull; Last visited{' '}
+                  {new Date(learningState.lastVisitedAt).toLocaleDateString()}
+                </span>
+              )}
             </div>
-            <p className="mt-1 text-sm text-ink-muted">
-              {isEmpty
-                ? 'Start with the beginner-friendly CLF-C02 path. Your progress saves automatically to your account.'
-                : 'Your saved progress, resume point, and recommended next lesson are synced across devices.'}
-            </p>
+            <h2 className="mt-2.5 font-heading text-xl font-extrabold text-navy sm:text-2xl">
+              {resumeConcept.title}
+            </h2>
+            <p className="mt-1.5 text-sm text-ink-muted">{resumeConcept.shortDescription}</p>
           </div>
-          <Link href="/profile" className={buttonClasses({ variant: 'outline', size: 'sm' })}>
-            Account Profile
+
+          <div className="space-y-3 border-t border-[#E9A66B]/30 pt-4">
+            <div className="flex items-center justify-between text-xs font-semibold text-navy">
+              <span>
+                Status:{' '}
+                {completedSlugs.includes(resumeConcept.slug) ? 'Completed' : 'Ready to resume'}
+              </span>
+              <span>{getConceptStudyMeta(resumeConcept).estimatedMinutes} min read</span>
+            </div>
+            <div className="flex flex-wrap gap-2.5">
+              <Link
+                href={`/concepts/${resumeConcept.slug}`}
+                className={buttonClasses({ variant: 'primary', size: 'md' })}
+              >
+                <PlayCircle className="h-4 w-4" aria-hidden="true" />
+                Resume Concept
+              </Link>
+              <Link
+                href={`/practice?concept=${resumeConcept.slug}`}
+                className={buttonClasses({ variant: 'outline', size: 'md' })}
+              >
+                Practise Topic
+              </Link>
+            </div>
+          </div>
+        </Card>
+
+        <Card variant="featured" className="lg:col-span-5 flex flex-col justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Badge tone="navy">Daily Learning Focus</Badge>
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-orange">
+                <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                Target: {learningState.dailyTarget} concept/day
+              </span>
+            </div>
+            <h3 className="font-heading text-lg font-bold text-navy">
+              Suggested Next: {dailySuggested.title}
+            </h3>
+            <p className="text-sm text-ink-muted">{dailySuggested.shortDescription}</p>
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-border-subtle bg-canvas p-3.5">
+            <div className="flex items-center justify-between text-xs text-ink-muted">
+              <span>Flashcards &amp; interactive checkpoint ready</span>
+              <span className="font-semibold text-navy">
+                {getConceptStudyMeta(dailySuggested).estimatedMinutes} min
+              </span>
+            </div>
+            <Link
+              href={`/concepts/${dailySuggested.slug}`}
+              className={buttonClasses({ variant: 'secondary', size: 'sm', className: 'w-full' })}
+            >
+              Start Daily Concept
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </Card>
+      </section>
+
+      {/* B. Learning Paths Section (moved into Dashboard from Sidebar) */}
+      <section aria-label="Learning paths" className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-orange">
+              Structured Roadmaps
+            </p>
+            <h2 className="font-heading text-xl font-extrabold text-navy sm:text-2xl">
+              AWS Learning Paths
+            </h2>
+          </div>
+          <Link
+            href="/learn"
+            className="text-sm font-heading font-semibold text-orange hover:underline"
+          >
+            View Path Catalog &rarr;
           </Link>
         </div>
 
-        {isEmpty ? (
-          <div className="space-y-6">
-            <Card className="border-cloud-blue/25 bg-surface">
-              <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
-                <div className="max-w-xl">
-                  <Badge tone="orange">Recommended First Path</Badge>
-                  <h2 className="mt-3 font-heading text-xl font-bold text-navy sm:text-2xl">
-                    AWS Certified Cloud Practitioner (CLF-C02)
-                  </h2>
-                  <p className="mt-2 text-sm text-ink-muted">
-                    Build foundational understanding across Cloud Concepts, Security &amp; Compliance,
-                    Core Services, and AWS Pricing.
-                  </p>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          {catalogPaths.map((path, index) => {
+            const isFeatured = path.availability === 'featured';
+            return (
+              <Card
+                key={path.id}
+                variant={isFeatured ? 'featured' : 'subtle'}
+                className={index === 0 ? 'lg:col-span-8' : 'lg:col-span-4'}
+              >
+                <div className="flex h-full flex-col justify-between gap-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone={isFeatured ? 'orange' : 'upcoming'}>
+                        <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                        {path.certificationCode}
+                      </Badge>
+                      <Badge tone="neutral" className="capitalize">
+                        {isFeatured ? 'Beginner to Exam Ready' : path.level}
+                      </Badge>
+                      {isFeatured && (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted">
+                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />~{clfEstHours} hrs
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="mt-3 font-heading text-lg font-extrabold text-navy sm:text-xl">
+                      {path.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm text-ink-muted">{path.description}</p>
+                  </div>
+
+                  {isFeatured ? (
+                    <div className="space-y-3 border-t border-border-subtle pt-4">
+                      <ProgressBar
+                        value={progressPercent}
+                        showValue
+                        label={`${completedCount} of ${totalCount} available concepts completed`}
+                      />
+                      <div className="flex flex-wrap gap-2.5">
+                        <Link
+                          href={`/concepts/${resumeConcept.slug}`}
+                          className={buttonClasses({ variant: 'primary', size: 'sm' })}
+                        >
+                          Continue Learning
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        </Link>
+                        <Link
+                          href={`/learn/${path.slug}`}
+                          className={buttonClasses({ variant: 'outline', size: 'sm' })}
+                        >
+                          Explore Path
+                        </Link>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="border-t border-border-subtle pt-3">
+                      <span className="text-xs font-semibold text-ink-muted">
+                        Planned after CLF-C02 core architecture launch
+                      </span>
+                    </div>
+                  )}
                 </div>
-                <Link
-                  href="/learn/aws-cloud-practitioner-clf-c02"
-                  className={buttonClasses({ variant: 'primary', size: 'lg' })}
-                >
-                  Start Learning
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </Card>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Card interactive>
-                <BookOpen className="h-5 w-5 text-cloud-blue" aria-hidden="true" />
-                <h3 className="mt-3 font-heading text-base font-bold text-navy">
-                  {nextRecommendedConcept?.title ?? 'Start Lecture 1–2 Lesson'}
-                </h3>
-                <p className="mt-1 text-sm text-ink-muted">
-                  {nextRecommendedConcept?.short_description ??
-                    'Traditional vs Cloud Computing, Virtualization & Hypervisors.'}
-                </p>
-                <Link
-                  href={`/concepts/${nextRecommendedConcept?.slug ?? 'traditional-vs-cloud-and-virtualization'}`}
-                  className="mt-4 inline-flex items-center gap-1 text-sm font-heading font-semibold text-orange"
-                >
-                  Open lesson <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
               </Card>
+            );
+          })}
+        </div>
+      </section>
 
-              <Card interactive>
-                <Target className="h-5 w-5 text-orange" aria-hidden="true" />
-                <h3 className="mt-3 font-heading text-base font-bold text-navy">
-                  Try a Practice Question
-                </h3>
-                <p className="mt-1 text-sm text-ink-muted">
-                  Test the MCQ &amp; MSQ practice interface with detailed feedback.
-                </p>
-                <Link
-                  href="/practice/clf-c02-shell-demo"
-                  className="mt-4 inline-flex items-center gap-1 text-sm font-heading font-semibold text-orange"
-                >
-                  Start practice demo <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Card>
-            </div>
+      {/* C. Explore AWS Concepts by Category */}
+      <section aria-label="Explore AWS concepts by category" className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-orange">
+              Topic-First Mastery
+            </p>
+            <h2 className="font-heading text-xl font-extrabold text-navy sm:text-2xl">
+              Explore AWS Concepts
+            </h2>
           </div>
-        ) : (
-          <div className="space-y-6">
-            <Card className="border-orange/30 bg-surface">
-              <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
-                <div className="flex-1">
-                  <p className="font-heading text-xs font-bold uppercase tracking-wider text-orange">
-                    Continue Learning
-                  </p>
-                  <h2 className="mt-1 font-heading text-xl font-bold text-navy">{resumeTitle}</h2>
-                  <p className="mt-1 text-sm text-ink-muted">
-                    Resume from your most recently viewed concept
-                  </p>
-                  <div className="mt-4 max-w-md">
-                    <ProgressBar
-                      label={`Concepts completed (${summary.completedConceptsCount} of ${totalCount})`}
-                      value={summary.completedConceptsCount}
-                      max={totalCount}
-                      showValue
-                    />
+          <Link
+            href="/concepts"
+            className="text-sm font-heading font-semibold text-orange hover:underline"
+          >
+            Open All Concepts ({allCatalogConcepts.length}) &rarr;
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {categoryGroups.map((group) => {
+            const doneInCat = group.concepts.filter((c) =>
+              completedSlugs.includes(c.slug),
+            ).length;
+            const catPct =
+              group.concepts.length > 0
+                ? Math.round((doneInCat / group.concepts.length) * 100)
+                : 0;
+            return (
+              <Card key={group.name} interactive className="flex flex-col justify-between gap-4">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF3E8] text-orange">
+                      <CategoryIcon iconKey={group.iconKey} className="h-5 w-5" />
+                    </span>
+                    <Badge tone="neutral">
+                      {group.concepts.length}{' '}
+                      {group.concepts.length === 1 ? 'concept' : 'concepts'}
+                    </Badge>
                   </div>
-                </div>
-                <Link
-                  href={`/concepts/${resumeSlug}`}
-                  className={buttonClasses({ variant: 'primary', size: 'lg', className: 'shrink-0' })}
-                >
-                  Resume Learning
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </Card>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <Card>
-                <p className="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted">
-                  Concepts Completed
-                </p>
-                <p className="mt-2 font-heading text-2xl font-extrabold text-navy">
-                  {summary.completedConceptsCount} / {totalCount}
-                </p>
-                <p className="mt-1 text-xs text-ink-muted">Saved to your account</p>
-              </Card>
-              <Card>
-                <p className="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted">
-                  Questions Attempted
-                </p>
-                <p className="mt-2 font-heading text-2xl font-extrabold text-navy">
-                  {practiceAnalytics && practiceAnalytics.questionsAttemptedCount > 0
-                    ? practiceAnalytics.questionsAttemptedCount
-                    : summary.questionsAttemptedCount > 0
-                      ? summary.questionsAttemptedCount
-                      : '—'}
-                </p>
-                <p className="mt-1 text-xs text-ink-muted">
-                  {practiceAnalytics && practiceAnalytics.questionsAttemptedCount > 0
-                    ? `${practiceAnalytics.correctCount} correct • ${practiceAnalytics.incorrectCount} incorrect`
-                    : summary.submittedSessionsCount > 0
-                      ? `Across ${summary.submittedSessionsCount} submitted practice session(s)`
-                      : 'Attempt practice questions to track attempts'}
-                </p>
-              </Card>
-              <Card>
-                <p className="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted">
-                  Practice Accuracy
-                </p>
-                <p className="mt-2 font-heading text-2xl font-extrabold text-navy">
-                  {practiceAnalytics?.overallAccuracyPercent !== null &&
-                  practiceAnalytics?.overallAccuracyPercent !== undefined
-                    ? `${practiceAnalytics.overallAccuracyPercent}%`
-                    : summary.accuracyPercent !== null
-                      ? `${summary.accuracyPercent}%`
-                      : 'Insufficient data'}
-                </p>
-                <p className="mt-1 text-xs text-ink-muted">
-                  Shown after at least 5 submitted questions
-                </p>
-              </Card>
-            </div>
-
-            <DashboardPracticeSection analytics={practiceAnalytics} />
-            <DashboardLabsSection labsProgress={labsProgress} />
-
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              {nextRecommendedConcept && (
-                <Card>
-                  <div className="flex items-center justify-between">
-                    <p className="font-heading text-xs font-bold uppercase tracking-wider text-cloud-blue">
-                      Next Recommended Concept
-                    </p>
-                    <Compass className="h-4 w-4 text-cloud-blue" aria-hidden="true" />
-                  </div>
-                  <h3 className="mt-2 font-heading text-lg font-bold text-navy">
-                    {nextRecommendedConcept.title}
+                  <h3 className="mt-3 font-heading text-base font-extrabold text-navy">
+                    {group.name}
                   </h3>
-                  <p className="mt-1 text-sm text-ink-muted">
-                    {nextRecommendedConcept.short_description}
+                  <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                    {group.description}
                   </p>
-                  <Link
-                    href={`/concepts/${nextRecommendedConcept.slug}`}
-                    className={buttonClasses({ variant: 'outline', size: 'sm', className: 'mt-4' })}
-                  >
-                    Open Concept
-                  </Link>
-                </Card>
-              )}
-
-              <Card>
-                <div className="flex items-center justify-between">
-                  <p className="font-heading text-xs font-bold uppercase tracking-wider text-cloud-blue">
-                    Saved &amp; Revision Queue
-                  </p>
-                  <Bookmark className="h-4 w-4 text-orange" aria-hidden="true" />
                 </div>
-                <h3 className="mt-2 font-heading text-lg font-bold text-navy">
-                  {summary.bookmarksCount} Saved Item{summary.bookmarksCount === 1 ? '' : 's'}
-                </h3>
-                <p className="mt-1 text-sm text-ink-muted">
-                  Revisit bookmarked lessons or switch to Revise for Exams mode before practice.
-                </p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Link
-                    href="/bookmarks"
-                    className={buttonClasses({ variant: 'outline', size: 'sm' })}
-                  >
-                    View Saved Items
-                  </Link>
-                  <Link
-                    href="/practice"
-                    className={buttonClasses({ variant: 'ghost', size: 'sm' })}
-                  >
-                    Open Practice Arena
-                  </Link>
-                </div>
-              </Card>
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  }
 
-  // Graceful unconfigured / local browser preview fallback
-  const completedCount = learningState.completedSlugs.length;
-  const matchedLast = learningState.lastVisitedSlug
-    ? allCatalogConcepts.find((c) => c.slug === learningState.lastVisitedSlug)
-    : undefined;
-  const lastVisitedSlug = matchedLast?.slug ?? 'traditional-vs-cloud-and-virtualization';
-  const lastVisitedTitle =
-    matchedLast?.title ?? 'Traditional Computing, Virtualization & Hypervisors';
-  const reviewedTotal = allCatalogConcepts.filter((c) => c.readiness === 'reviewed_ready').length;
-  const nextConcept =
-    allCatalogConcepts.find(
-      (c) => c.readiness === 'reviewed_ready' && c.slug !== lastVisitedSlug,
-    ) ?? allCatalogConcepts[0];
-
-  return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-border-subtle pb-5 sm:flex-row sm:items-center">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-heading text-2xl font-extrabold text-navy sm:text-3xl">
-              {previewMode === 'returning'
-                ? 'Good to see you again'
-                : 'Welcome to your AWS learning space'}
-            </h1>
-            <Badge tone="navy">Local Preview Mode</Badge>
-          </div>
-          <p className="mt-1 text-sm text-ink-muted">
-            {previewMode === 'returning'
-              ? 'Showing local browser progress. Sign in when Supabase is configured to sync across devices.'
-              : 'Start with the beginner-friendly CLF-C02 path. Your progress appears here as you learn.'}
-          </p>
-        </div>
-
-        <SegmentedControl
-          ariaLabel="Preview dashboard state"
-          value={previewMode}
-          onChange={setPreviewMode}
-          options={[
-            { id: 'returning', label: 'Returning State' },
-            { id: 'empty', label: 'First-Time Empty State' },
-          ]}
-        />
-      </div>
-
-      {previewMode === 'empty' ? (
-        <div className="space-y-6">
-          <Card className="border-cloud-blue/25 bg-surface">
-            <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
-              <div className="max-w-xl">
-                <Badge tone="orange">Recommended First Path</Badge>
-                <h2 className="mt-3 font-heading text-xl font-bold text-navy sm:text-2xl">
-                  AWS Certified Cloud Practitioner (CLF-C02)
-                </h2>
-                <p className="mt-2 text-sm text-ink-muted">
-                  Build foundational understanding across Cloud Concepts, Security &amp; Compliance,
-                  Core Services, and AWS Pricing.
-                </p>
-              </div>
-              <Link
-                href="/learn/aws-cloud-practitioner-clf-c02"
-                className={buttonClasses({ variant: 'primary', size: 'lg' })}
-              >
-                Start Learning
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
-          </Card>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Card interactive>
-              <BookOpen className="h-5 w-5 text-cloud-blue" aria-hidden="true" />
-              <h3 className="mt-3 font-heading text-base font-bold text-navy">
-                Start Lecture 1–2 Lesson
-              </h3>
-              <p className="mt-1 text-sm text-ink-muted">
-                Traditional vs Cloud Computing, Virtualization &amp; Hypervisors.
-              </p>
-              <Link
-                href="/concepts/traditional-vs-cloud-and-virtualization"
-                className="mt-4 inline-flex items-center gap-1 text-sm font-heading font-semibold text-orange"
-              >
-                Open lesson <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </Card>
-
-            <Card interactive>
-              <Target className="h-5 w-5 text-orange" aria-hidden="true" />
-              <h3 className="mt-3 font-heading text-base font-bold text-navy">
-                Try a Practice Question
-              </h3>
-              <p className="mt-1 text-sm text-ink-muted">
-                Test the MCQ &amp; MSQ practice interface with detailed feedback.
-              </p>
-              <Link
-                href="/practice/clf-c02-shell-demo"
-                className="mt-4 inline-flex items-center gap-1 text-sm font-heading font-semibold text-orange"
-              >
-                Start practice demo <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </Card>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-6">
-          <Card className="border-orange/30 bg-surface">
-            <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
-              <div className="flex-1">
-                <p className="font-heading text-xs font-bold uppercase tracking-wider text-orange">
-                  Continue Learning
-                </p>
-                <h2 className="mt-1 font-heading text-xl font-bold text-navy">
-                  {lastVisitedTitle}
-                </h2>
-                <p className="mt-1 text-sm text-ink-muted">
-                  CLF-C02 Pathway &bull; Resume from your most recent lesson
-                </p>
-                <div className="mt-4 max-w-md">
+                <div className="space-y-3 border-t border-border-subtle pt-3">
                   <ProgressBar
-                    label={`Reviewed starter lessons completed (${completedCount} of ${reviewedTotal})`}
-                    value={completedCount}
-                    max={reviewedTotal}
-                    showValue
+                    value={catPct}
+                    label={`${doneInCat}/${group.concepts.length} completed`}
                   />
+                  <Link
+                    href={`/concepts?category=${encodeURIComponent(group.name)}`}
+                    className={buttonClasses({
+                      variant: 'outline',
+                      size: 'sm',
+                      className: 'w-full justify-between',
+                    })}
+                  >
+                    <span>Explore {group.name}</span>
+                    <ArrowRight className="h-4 w-4 text-orange" aria-hidden="true" />
+                  </Link>
                 </div>
-              </div>
-              <Link
-                href={`/concepts/${lastVisitedSlug}`}
-                className={buttonClasses({ variant: 'primary', size: 'lg', className: 'shrink-0' })}
-              >
-                Resume Learning
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
-          </Card>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Card>
-              <p className="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted">
-                Concepts Completed
-              </p>
-              <p className="mt-2 font-heading text-2xl font-extrabold text-navy">
-                {completedCount} / {reviewedTotal}
-              </p>
-              <p className="mt-1 text-xs text-ink-muted">Stored locally in preview mode</p>
-            </Card>
-            <Card>
-              <p className="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted">
-                Questions Attempted
-              </p>
-              <p className="mt-2 font-heading text-2xl font-extrabold text-navy">
-                {practiceAnalytics && practiceAnalytics.questionsAttemptedCount > 0
-                  ? practiceAnalytics.questionsAttemptedCount
-                  : '—'}
-              </p>
-              <p className="mt-1 text-xs text-ink-muted">
-                {practiceAnalytics && practiceAnalytics.questionsAttemptedCount > 0
-                  ? `${practiceAnalytics.correctCount} correct • ${practiceAnalytics.incorrectCount} incorrect`
-                  : 'Launch a session in Practice Arena to record attempts'}
-              </p>
-            </Card>
-            <Card>
-              <p className="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted">
-                Practice Accuracy
-              </p>
-              <p className="mt-2 font-heading text-2xl font-extrabold text-navy">
-                {practiceAnalytics?.overallAccuracyPercent !== null &&
-                practiceAnalytics?.overallAccuracyPercent !== undefined
-                  ? `${practiceAnalytics.overallAccuracyPercent}%`
-                  : 'Insufficient data'}
-              </p>
-              <p className="mt-1 text-xs text-ink-muted">
-                Shown after at least 5 graded questions
-              </p>
-            </Card>
-          </div>
-
-          <DashboardPracticeSection analytics={practiceAnalytics} />
-          <DashboardLabsSection labsProgress={labsProgress} />
-
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {nextConcept && (
-              <Card>
-                <div className="flex items-center justify-between">
-                  <p className="font-heading text-xs font-bold uppercase tracking-wider text-cloud-blue">
-                    Next Recommended Concept
-                  </p>
-                  <Compass className="h-4 w-4 text-cloud-blue" aria-hidden="true" />
-                </div>
-                <h3 className="mt-2 font-heading text-lg font-bold text-navy">
-                  {nextConcept.title}
-                </h3>
-                <p className="mt-1 text-sm text-ink-muted">{nextConcept.shortDescription}</p>
-                <Link
-                  href={`/concepts/${nextConcept.slug}`}
-                  className={buttonClasses({ variant: 'outline', size: 'sm', className: 'mt-4' })}
-                >
-                  Open Concept
-                </Link>
               </Card>
-            )}
-
-            <Card>
-              <div className="flex items-center justify-between">
-                <p className="font-heading text-xs font-bold uppercase tracking-wider text-cloud-blue">
-                  Saved &amp; Revision Queue
-                </p>
-                <Bookmark className="h-4 w-4 text-orange" aria-hidden="true" />
-              </div>
-              <h3 className="mt-2 font-heading text-lg font-bold text-navy">
-                Review Saved Bookmarks &amp; Practice
-              </h3>
-              <p className="mt-1 text-sm text-ink-muted">
-                Switch any concept to Revise for Exams mode for quick keywords and scenario clues.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Link
-                  href="/bookmarks"
-                  className={buttonClasses({ variant: 'outline', size: 'sm' })}
-                >
-                  View Saved Items
-                </Link>
-                <Link
-                  href="/practice"
-                  className={buttonClasses({ variant: 'ghost', size: 'sm' })}
-                >
-                  Open Practice Arena
-                </Link>
-              </div>
-            </Card>
-          </div>
+            );
+          })}
         </div>
-      )}
+      </section>
+
+      {/* E. Practice Overview + Guided Labs */}
+      <DashboardPracticeSection analytics={practiceAnalytics} />
+      <DashboardLabsSection labsProgress={labsProgress} />
+
+      {/* F. Quick Actions Strip */}
+      <section aria-label="Quick actions" className="space-y-3">
+        <h2 className="font-heading text-lg font-extrabold text-navy">Quick Shortcuts</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Link
+            href="/concepts"
+            className="flex items-center justify-between rounded-2xl border border-border-subtle bg-surface p-4 transition-all hover:border-orange/45 hover:bg-surface-warm"
+          >
+            <div className="flex items-center gap-3">
+              <BookOpen className="h-5 w-5 text-orange" aria-hidden="true" />
+              <span className="font-heading text-sm font-bold text-navy">
+                Explore All Concepts
+              </span>
+            </div>
+            <ArrowRight className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+          </Link>
+
+          <Link
+            href="/practice"
+            className="flex items-center justify-between rounded-2xl border border-border-subtle bg-surface p-4 transition-all hover:border-orange/45 hover:bg-surface-warm"
+          >
+            <div className="flex items-center gap-3">
+              <Target className="h-5 w-5 text-orange" aria-hidden="true" />
+              <span className="font-heading text-sm font-bold text-navy">Start Practice</span>
+            </div>
+            <ArrowRight className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+          </Link>
+
+          <Link
+            href="/labs"
+            className="flex items-center justify-between rounded-2xl border border-border-subtle bg-surface p-4 transition-all hover:border-orange/45 hover:bg-surface-warm"
+          >
+            <div className="flex items-center gap-3">
+              <FlaskConical className="h-5 w-5 text-orange" aria-hidden="true" />
+              <span className="font-heading text-sm font-bold text-navy">Open Guided Labs</span>
+            </div>
+            <ArrowRight className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+          </Link>
+
+          <Link
+            href="/bookmarks"
+            className="flex items-center justify-between rounded-2xl border border-border-subtle bg-surface p-4 transition-all hover:border-orange/45 hover:bg-surface-warm"
+          >
+            <div className="flex items-center gap-3">
+              <Bookmark className="h-5 w-5 text-orange" aria-hidden="true" />
+              <span className="font-heading text-sm font-bold text-navy">
+                View Saved Concepts
+              </span>
+            </div>
+            <ArrowRight className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

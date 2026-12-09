@@ -27,6 +27,7 @@ import type {
 
 type SelectionScope = 'mixed' | 'domain' | 'topic' | 'concept' | 'path';
 type DifficultyChoice = 'all' | 'easy' | 'medium' | 'hard';
+type QuestionTypeChoice = 'all' | 'mcq_single' | 'msq_multiple';
 
 export function PracticeHubClient() {
   const router = useRouter();
@@ -56,6 +57,7 @@ export function PracticeHubClient() {
     searchParams.get('concept') ?? 'aws-global-infrastructure',
   );
   const [difficulty, setDifficulty] = React.useState<DifficultyChoice>('all');
+  const [questionType, setQuestionType] = React.useState<QuestionTypeChoice>('all');
   const [questionCount, setQuestionCount] = React.useState<number>(10);
   const [feedbackMode, setFeedbackMode] = React.useState<PracticeFeedbackMode>('immediate');
 
@@ -138,6 +140,7 @@ export function PracticeHubClient() {
         topicSlug: scope === 'topic' ? selectedTopic : undefined,
         conceptSlug: scope === 'concept' ? selectedConcept : undefined,
         difficulty,
+        ...(questionType !== 'all' ? { questionType } : {}),
         questionCount,
         feedbackMode,
       };
@@ -265,7 +268,7 @@ export function PracticeHubClient() {
       </Callout>
 
       {/* Builder Card */}
-      <Card className="p-5 sm:p-6 space-y-5">
+      <Card variant="featured" className="p-5 sm:p-6 space-y-5">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h2 className="font-heading text-lg font-bold text-navy">Configure Practice Session</h2>
@@ -379,7 +382,7 @@ export function PracticeHubClient() {
             description="Choose AWS Cloud Practitioner (CLF-C02) or switch scope above to launch an active practice session."
           />
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label htmlFor="practice-count-select" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-navy">
                 Question Count
@@ -412,6 +415,22 @@ export function PracticeHubClient() {
                 <option value="easy">Easy ({availability.difficulties.easy})</option>
                 <option value="medium">Medium ({availability.difficulties.medium})</option>
                 <option value="hard">Hard ({availability.difficulties.hard})</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="practice-qtype-select" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-navy">
+                Question Type
+              </label>
+              <select
+                id="practice-qtype-select"
+                value={questionType}
+                onChange={(e) => setQuestionType(e.target.value as QuestionTypeChoice)}
+                className="min-h-[44px] w-full rounded-lg border border-border-subtle bg-surface px-3 text-sm text-ink"
+              >
+                <option value="all">All types (MCQ + MSQ)</option>
+                <option value="mcq_single">Single Choice (MCQ)</option>
+                <option value="msq_multiple">Multi-Select (MSQ)</option>
               </select>
             </div>
 

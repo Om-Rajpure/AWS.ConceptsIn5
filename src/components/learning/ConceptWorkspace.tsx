@@ -3,27 +3,40 @@
 import * as React from 'react';
 import Link from 'next/link';
 import {
+  AlertTriangle,
   ArrowRight,
   Bookmark,
   CheckCircle2,
   ChevronDown,
+  Clock,
   ExternalLink,
+  Lightbulb,
   ListTree,
+  NotebookPen,
+  Sparkles,
+  Target,
   Volume2,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClasses } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { Card } from '@/components/ui/Card';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { SegmentedControl } from '@/components/ui/Tabs';
 import { ContentBlockRenderer } from '@/components/learning/ContentBlockRenderer';
+import { FlashcardDeck } from '@/components/learning/FlashcardDeck';
+import { KnowledgeCheckpoint } from '@/components/learning/KnowledgeCheckpoint';
+import { DiagramRenderer } from '@/components/diagrams/DiagramRenderer';
 import { useSessionStatus } from '@/components/auth/SessionStatusProvider';
 import {
   markConceptVisited,
+  saveRevisionNote,
   toggleBookmarkedConcept,
   toggleCompletedConcept,
+  toggleRevisionCompletedConcept,
   useLocalLearningState,
 } from '@/lib/learning-state';
+import { getConceptStudyMeta } from '@/modules/learning/catalog-meta';
 import type { CatalogConcept } from '@/modules/learning/catalog.types';
 import type { LearningMode } from '@/modules/shell-preview/types';
 import { cn } from '@/lib/utils';
@@ -51,6 +64,7 @@ export function ConceptWorkspace({
   const [mode, setMode] = React.useState<LearningMode>('understand');
   const { status: authStatus } = useSessionStatus();
   const learningState = useLocalLearningState();
+  const studyMeta = React.useMemo(() => getConceptStudyMeta(concept), [concept]);
 
   const useServerSync =
     authStatus === 'authenticated' &&
@@ -67,9 +81,13 @@ export function ConceptWorkspace({
   const completed = useServerSync
     ? Boolean(serverCompleted)
     : learningState.completedSlugs.includes(concept.slug);
+  const revisionCompleted = learningState.revisionCompletedSlugs.includes(concept.slug);
 
   const [mobileTocOpen, setMobileTocOpen] = React.useState(false);
   const [syncNotice, setSyncNotice] = React.useState<string | null>(null);
+  const [insightsOpen, setInsightsOpen] = React.useState(false);
+  const [activeKeyword, setActiveKeyword] = React.useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = React.useState('');
 
   React.useEffect(() => {
     if (!useServerSync) {
@@ -202,6 +220,20 @@ export function ConceptWorkspace({
     }
   };
 
+  const handleSaveCustomNote = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = noteDraft.trim();
+    if (!trimmed) return;
+    saveRevisionNote({
+      title: `${concept.title} — Study Note`,
+      conceptSlug: concept.slug,
+      category: studyMeta.topicGroup,
+      note: trimmed,
+    });
+    setNoteDraft('');
+    setSyncNotice('Revision note saved to your Saved section.');
+  };
+
   const visibleSections = React.useMemo(
     () =>
       concept.sections.filter(
@@ -210,39 +242,46 @@ export function ConceptWorkspace({
     [concept.sections, mode],
   );
 
+  const hasEmbeddedDiagram = React.useMemo(
+    () => visibleSections.some((sec) => sec.blocks.some((b) => b.blockType === 'diagram')),
+    [visibleSections],
+  );
+
   const isDraft = concept.readiness === 'editorial_draft';
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-      {/* Breadcrumbs & Title Header */}
-      <div className="mb-6 border-b border-border-subtle pb-5">
-        <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
-          <Link href="/learn" className="hover:text-navy">
-            Learning Paths
-          </Link>
-          <span aria-hidden="true">/</span>
-          <Link href="/learn/aws-cloud-practitioner-clf-c02" className="hover:text-navy">
-            CLF-C02
+      {/* OS7 Concept Header Card */}
+      <Card variant="warm" className="mb-7 space-y-5">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+          <Link href="/concepts" className="font-semibold hover:text-orange">
+            All Concepts
           </Link>
           <span aria-hidden="true">/</span>
           <Link
-            href={`/learn/aws-cloud-practitioner-clf-c02/${concept.topicSlug}`}
-            className="hover:text-navy"
+            href={`/concepts?category=${encodeURIComponent(studyMeta.topicGroup)}`}
+            className="hover:text-orange"
           >
-            {concept.category}
+            {studyMeta.topicGroup}
           </Link>
           <span aria-hidden="true">/</span>
           <span className="font-semibold text-navy">{concept.title}</span>
         </nav>
 
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
-          <div>
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <Badge tone="navy">{concept.category}</Badge>
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-orange/15 text-orange">
+                <CategoryIcon iconKey={studyMeta.iconKey} className="h-4 w-4" />
+              </span>
+              <Badge tone="navy">{studyMeta.topicGroup}</Badge>
               <Badge tone="neutral" className="capitalize">
                 {concept.difficulty}
               </Badge>
-              <Badge tone="neutral">{concept.sourceLectures}</Badge>
+              <Badge tone="neutral">
+                <Clock className="h-3 w-3" aria-hidden="true" />
+                {studyMeta.estimatedMinutes} min
+              </Badge>
               {isDraft ? (
                 <Badge tone="warning">Editorial Draft — Pending Review</Badge>
               ) : (
@@ -252,9 +291,10 @@ export function ConceptWorkspace({
             <h1 className="font-heading text-2xl font-extrabold text-navy sm:text-3xl">
               {concept.title}
             </h1>
+            <p className="max-w-2xl text-sm text-ink-muted">{concept.shortDescription}</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap shrink-0 items-center gap-2">
             <Button
               variant={bookmarked ? 'secondary' : 'outline'}
               size="sm"
@@ -279,13 +319,13 @@ export function ConceptWorkspace({
         </div>
 
         {syncNotice && (
-          <p role="status" className="mt-3 text-xs font-medium text-cloud-blue">
+          <p role="status" className="text-xs font-semibold text-orange">
             {syncNotice}
           </p>
         )}
 
         {/* Mode Switcher + Mobile TOC toggle */}
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-[#E9A66B]/30 pt-4 sm:flex-row sm:items-center sm:justify-between">
           <SegmentedControl
             ariaLabel="Learning mode"
             value={mode}
@@ -296,25 +336,35 @@ export function ConceptWorkspace({
             ]}
           />
 
-          <button
-            type="button"
-            onClick={() => setMobileTocOpen((o) => !o)}
-            aria-expanded={mobileTocOpen}
-            className="flex min-h-[44px] items-center justify-between rounded-xl border border-border-subtle bg-surface px-4 text-sm font-heading font-semibold text-navy lg:hidden cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-2">
-              <ListTree className="h-4 w-4 text-orange" aria-hidden="true" />
-              Contents ({visibleSections.length})
-            </span>
-            <ChevronDown
-              className={cn('h-4 w-4 transition-transform', mobileTocOpen && 'rotate-180')}
-              aria-hidden="true"
-            />
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/practice?concept=${concept.slug}`}
+              className={buttonClasses({ variant: 'outline', size: 'sm' })}
+            >
+              <Target className="h-4 w-4 text-orange" aria-hidden="true" />
+              Practice this concept
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setMobileTocOpen((o) => !o)}
+              aria-expanded={mobileTocOpen}
+              className="flex min-h-[40px] items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface px-3.5 text-sm font-heading font-semibold text-navy lg:hidden cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <ListTree className="h-4 w-4 text-orange" aria-hidden="true" />
+                Contents ({visibleSections.length})
+              </span>
+              <ChevronDown
+                className={cn('h-4 w-4 transition-transform', mobileTocOpen && 'rotate-180')}
+                aria-hidden="true"
+              />
+            </button>
+          </div>
         </div>
 
         {mobileTocOpen && (
-          <Card className="mt-3 p-4 lg:hidden">
+          <Card className="p-4 lg:hidden">
             <p className="mb-2 text-xs font-heading font-bold uppercase tracking-wider text-ink-muted">
               In this lesson
             </p>
@@ -333,22 +383,22 @@ export function ConceptWorkspace({
             </ul>
           </Card>
         )}
-      </div>
+      </Card>
 
-      {/* 3-Column Desktop Layout: Left TOC | Central Reading Column | Right Context Panel */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[210px_minmax(0,1fr)_280px]">
+      {/* 3-Column Desktop Layout */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[210px_minmax(0,1fr)_290px]">
         {/* Left TOC */}
         <aside aria-label="Lesson sections" className="hidden lg:block">
-          <div className="sticky top-24">
-            <p className="mb-3 text-xs font-heading font-bold uppercase tracking-wider text-ink-muted">
+          <div className="sticky top-24 space-y-4">
+            <p className="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted">
               {mode === 'understand' ? 'Lesson Outline' : 'Revision Outline'}
             </p>
-            <ul className="space-y-1 border-l border-border-subtle pl-3 text-sm">
+            <ul className="space-y-1 border-l-2 border-border-subtle pl-3 text-sm">
               {visibleSections.map((sec) => (
                 <li key={sec.id}>
                   <a
                     href={`#${sec.sectionKey}`}
-                    className="block rounded-md py-1.5 text-ink-muted hover:text-navy"
+                    className="block rounded-md py-1.5 text-ink-muted transition-colors hover:text-orange"
                   >
                     {sec.title}
                   </a>
@@ -358,12 +408,12 @@ export function ConceptWorkspace({
           </div>
         </aside>
 
-        {/* Central Constrained Reading Column */}
-        <article className="mx-auto w-full max-w-[760px] space-y-8">
-          {/* Audio Learning Placeholder (Deferred per PRD/Master Guide) */}
-          <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-canvas/80 p-4">
+        {/* Central Interactive Workspace */}
+        <article className="mx-auto w-full max-w-[780px] space-y-7">
+          {/* Audio Companion */}
+          <Card variant="subtle" className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-cloud-blue/10 text-cloud-blue">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange/10 text-orange">
                 <Volume2 className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
@@ -371,7 +421,7 @@ export function ConceptWorkspace({
                   Audio Lesson Companion
                 </p>
                 <p className="text-xs text-ink-muted">
-                  Pre-generated audio playback (no autoplay) — planned in Phase 6 if approved.
+                  Pre-generated audio playback with transcript controls — planned for future rollout.
                 </p>
               </div>
             </div>
@@ -379,27 +429,62 @@ export function ConceptWorkspace({
           </Card>
 
           {/* Mode Lead Card */}
-          <Card className="border-cloud-blue/20 bg-surface">
-            <p className="text-xs font-heading font-bold uppercase tracking-wider text-orange">
-              {mode === 'understand' ? 'Deep Mental Model' : 'Quick Exam Revision'}
-            </p>
-            <p className="mt-2 text-base leading-relaxed text-ink">
+          <Card variant="featured">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-heading font-bold uppercase tracking-wider text-orange">
+                {mode === 'understand' ? 'Deep Mental Model' : 'Quick Exam Revision'}
+              </p>
+              {mode === 'revise' && (
+                <Button
+                  variant={revisionCompleted ? 'secondary' : 'outline'}
+                  size="sm"
+                  onClick={() => toggleRevisionCompletedConcept(concept.slug)}
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  {revisionCompleted ? 'Revision Done' : 'Mark Revision Done'}
+                </Button>
+              )}
+            </div>
+            <p className="mt-2.5 text-base leading-relaxed text-ink">
               {mode === 'understand' ? concept.understandIntro : concept.revisionSummary}
             </p>
 
             {mode === 'revise' && (
               <div className="mt-5 space-y-5 border-t border-border-subtle pt-4">
                 <div>
-                  <p className="mb-2 text-xs font-heading font-bold uppercase tracking-wider text-ink-muted">
-                    High-Value CLF-C02 Keywords
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {concept.keywords.map((kw) => (
-                      <Badge key={kw} tone="navy">
-                        {kw}
-                      </Badge>
-                    ))}
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-heading font-bold uppercase tracking-wider text-ink-muted">
+                      High-Value CLF-C02 Keywords
+                    </p>
+                    <span className="text-[11px] text-ink-muted">Click any keyword to focus</span>
                   </div>
+                  <div className="flex flex-wrap gap-2">
+                    {concept.keywords.map((kw) => {
+                      const picked = activeKeyword === kw;
+                      return (
+                        <button
+                          key={kw}
+                          type="button"
+                          onClick={() => setActiveKeyword(picked ? null : kw)}
+                          className={cn(
+                            'inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold transition-colors cursor-pointer',
+                            picked
+                              ? 'border-orange bg-orange text-white'
+                              : 'border-border-subtle bg-canvas text-navy hover:border-orange/50',
+                          )}
+                        >
+                          {kw}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {activeKeyword && (
+                    <div className="mt-3 rounded-xl border border-orange/30 bg-surface-warm p-3 text-xs text-navy">
+                      <strong>Term Focus ({activeKeyword}):</strong> Spot{' '}
+                      <code>{activeKeyword}</code> in CLF-C02 scenario stems as a primary clue tied
+                      to {concept.title}.
+                    </div>
+                  )}
                 </div>
 
                 {concept.scenarioClues.length > 0 && (
@@ -411,7 +496,7 @@ export function ConceptWorkspace({
                       {concept.scenarioClues.map((item, idx) => (
                         <div
                           key={idx}
-                          className="rounded-lg border border-border-subtle bg-canvas px-3.5 py-2.5 text-sm"
+                          className="rounded-xl border border-border-subtle bg-canvas px-4 py-3 text-sm"
                         >
                           <p className="text-ink-muted">
                             <span className="font-semibold text-navy">If the scenario says:</span>{' '}
@@ -439,16 +524,56 @@ export function ConceptWorkspace({
             )}
           </Card>
 
+          {/* Interactive Flashcard Deck inside Revise Mode */}
+          {mode === 'revise' && (
+            <FlashcardDeck cards={studyMeta.flashcards} conceptTitle={concept.title} />
+          )}
+
+          {/* Save Custom Study Note inside Revise Mode */}
+          {mode === 'revise' && (
+            <Card variant="subtle">
+              <form onSubmit={handleSaveCustomNote} className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <NotebookPen className="h-4 w-4 text-orange" aria-hidden="true" />
+                  <h3 className="font-heading text-sm font-bold text-navy">
+                    Save Personal Revision Note
+                  </h3>
+                </div>
+                <textarea
+                  value={noteDraft}
+                  onChange={(e) => setNoteDraft(e.target.value)}
+                  rows={2}
+                  placeholder={`Jot down a quick mnemonic or tricky distinction for ${concept.title}...`}
+                  aria-label="Personal revision note"
+                  className="w-full rounded-xl border border-border-subtle bg-surface p-3 text-sm text-ink placeholder:text-ink-muted"
+                />
+                <div className="flex justify-end">
+                  <Button type="submit" variant="outline" size="sm" disabled={!noteDraft.trim()}>
+                    Save to Saved Notes
+                  </Button>
+                </div>
+              </form>
+            </Card>
+          )}
+
+          {/* Automatic Visual Architecture Diagram Spotlight (if section doesn't already embed one) */}
+          {mode === 'understand' && !hasEmbeddedDiagram && studyMeta.diagramId && (
+            <DiagramRenderer
+              diagramId={studyMeta.diagramId}
+              title={`Interactive Visual Architecture: ${concept.title}`}
+              caption="Click or switch scenarios inside this original diagram to reinforce how components interact."
+            />
+          )}
+
           {/* Sections & Typed Content Blocks */}
           {visibleSections.map((sec) => (
-            <section
-              key={sec.id}
-              id={sec.sectionKey}
-              className="scroll-mt-24 space-y-4"
-            >
-              <h2 className="font-heading text-xl font-bold text-navy sm:text-2xl">
-                {sec.title}
-              </h2>
+            <section key={sec.id} id={sec.sectionKey} className="scroll-mt-24 space-y-4">
+              <div className="flex items-center gap-2 border-b border-border-subtle pb-2">
+                <span className="h-2 w-2 rounded-full bg-orange" aria-hidden="true" />
+                <h2 className="font-heading text-xl font-extrabold text-navy sm:text-2xl">
+                  {sec.title}
+                </h2>
+              </div>
               <div className="space-y-4">
                 {sec.blocks.map((block) => (
                   <ContentBlockRenderer key={block.id} block={block} />
@@ -456,6 +581,65 @@ export function ConceptWorkspace({
               </div>
             </section>
           ))}
+
+          {/* Click-to-Reveal Practical Insights: AWS Use Cases & Common Mistakes */}
+          {mode === 'understand' && (
+            <Card variant="default" className="space-y-3">
+              <button
+                type="button"
+                aria-expanded={insightsOpen}
+                onClick={() => setInsightsOpen((o) => !o)}
+                className="flex w-full items-center justify-between gap-2 text-left cursor-pointer"
+              >
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-orange" aria-hidden="true" />
+                  <span className="font-heading text-base font-bold text-navy">
+                    Practical Lens: Real-World AWS Use Cases &amp; Common Beginner Mistakes
+                  </span>
+                </div>
+                <ChevronDown
+                  className={cn('h-4 w-4 text-ink-muted transition-transform', insightsOpen && 'rotate-180')}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {insightsOpen && (
+                <div className="grid grid-cols-1 gap-4 border-t border-border-subtle pt-4 md:grid-cols-2">
+                  <div className="rounded-xl border border-success/25 bg-[#F7FCF9] p-4">
+                    <p className="flex items-center gap-1.5 font-heading text-xs font-bold uppercase tracking-wider text-success">
+                      <Lightbulb className="h-4 w-4" aria-hidden="true" />
+                      AWS Use Cases
+                    </p>
+                    <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-sm text-ink">
+                      {studyMeta.useCases.map((u, idx) => (
+                        <li key={idx}>{u}</li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="rounded-xl border border-warning/30 bg-surface-warm p-4">
+                    <p className="flex items-center gap-1.5 font-heading text-xs font-bold uppercase tracking-wider text-warning">
+                      <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                      Common Mistakes to Avoid
+                    </p>
+                    <ul className="mt-2.5 list-disc space-y-1.5 pl-4 text-sm text-ink">
+                      {studyMeta.mistakes.map((m, idx) => (
+                        <li key={idx}>{m}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              )}
+            </Card>
+          )}
+
+          {/* Mini Knowledge Checkpoint */}
+          <KnowledgeCheckpoint
+            question={studyMeta.checkpoint.question}
+            options={studyMeta.checkpoint.options}
+            correctIndex={studyMeta.checkpoint.correctIndex}
+            explanation={studyMeta.checkpoint.explanation}
+          />
 
           {/* Corrections / Clarifications Transparently Explained */}
           {concept.correctionsLog.length > 0 && (
@@ -492,10 +676,7 @@ export function ConceptWorkspace({
           {/* Bottom Progress Actions */}
           <div className="flex flex-col gap-3 border-t border-border-subtle pt-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap gap-2">
-              <Button
-                variant={completed ? 'secondary' : 'primary'}
-                onClick={handleToggleComplete}
-              >
+              <Button variant={completed ? 'secondary' : 'primary'} onClick={handleToggleComplete}>
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 {completed ? 'Completed' : 'Mark Concept Complete'}
               </Button>
@@ -520,10 +701,7 @@ export function ConceptWorkspace({
               >
                 Practise Questions
               </Link>
-              <Link
-                href="/labs"
-                className={buttonClasses({ variant: 'ghost' })}
-              >
+              <Link href="/labs" className={buttonClasses({ variant: 'ghost' })}>
                 Hands-On Labs
               </Link>
             </div>
@@ -540,7 +718,7 @@ export function ConceptWorkspace({
                   <li key={rel.slug}>
                     <Link
                       href={`/concepts/${rel.slug}`}
-                      className="block rounded-lg border border-border-subtle bg-canvas p-2.5 hover:border-cloud-blue/35"
+                      className="block rounded-xl border border-border-subtle bg-canvas p-3 transition-colors hover:border-orange/45 hover:bg-surface-warm"
                     >
                       <p className="font-heading font-semibold text-navy">{rel.title}</p>
                       <p className="text-xs text-ink-muted">

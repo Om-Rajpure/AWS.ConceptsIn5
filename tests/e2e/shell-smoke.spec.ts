@@ -38,7 +38,12 @@ test.describe('Phase 4 Auth & Learner Preview Smoke', () => {
 
     await page.goto('/dashboard');
     await expect(
-      page.getByRole('heading', { name: /Good to see you again/i }),
+      page.getByRole('heading', { name: /Welcome back,/i }),
+    ).toBeVisible();
+
+    await page.goto('/concepts');
+    await expect(
+      page.getByRole('heading', { name: /All AWS Concepts/i }),
     ).toBeVisible();
 
     await page.goto('/bookmarks');

@@ -4,9 +4,9 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  ArrowUpRight,
   Bookmark,
   BookOpen,
-  Compass,
   FlaskConical,
   HelpCircle,
   Home,
@@ -19,26 +19,28 @@ import {
   User,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/ui/BrandLogo';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { useSessionStatus } from '@/components/auth/SessionStatusProvider';
 import { isAdmin } from '@/lib/auth/roles';
+import { allCatalogConcepts, catalogPaths } from '@/modules/learning/editorial-catalog';
+import { getConceptStudyMeta } from '@/modules/learning/catalog-meta';
 import { cn } from '@/lib/utils';
 
 const sidebarLinks = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/learn', label: 'Learning Paths', icon: Compass },
-  { href: '/concepts/aws-global-infrastructure', label: 'Concepts', icon: BookOpen },
-  { href: '/practice', label: 'Practice', icon: Target },
+  { href: '/concepts', label: 'All Concepts', icon: BookOpen },
+  { href: '/practice', label: 'Practice Arena', icon: Target },
   { href: '/labs', label: 'Guided Labs', icon: FlaskConical },
   { href: '/bookmarks', label: 'Saved', icon: Bookmark },
   { href: '/profile', label: 'Profile', icon: User },
 ];
 
 const mobileBottomLinks = [
-  { href: '/dashboard', label: 'Home', icon: Home },
-  { href: '/learn', label: 'Learn', icon: Compass },
+  { href: '/dashboard', label: 'Dashboard', icon: Home },
+  { href: '/concepts', label: 'Concepts', icon: BookOpen },
   { href: '/practice', label: 'Practice', icon: Target },
+  { href: '/labs', label: 'Labs', icon: FlaskConical },
   { href: '/bookmarks', label: 'Saved', icon: Bookmark },
-  { href: '/profile', label: 'Profile', icon: User },
 ];
 
 export function LearnerShell({ children }: { children: React.ReactNode }) {
@@ -47,6 +49,7 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
   const { status, user, signingOut, signOut } = useSessionStatus();
   const [collapsed, setCollapsed] = React.useState(false);
   const [searchOpen, setSearchOpen] = React.useState(false);
+  const [dropdownOpen, setDropdownOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
 
   const displayLabel =
@@ -60,16 +63,43 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
     status === 'unconfigured' ||
     (status === 'authenticated' && user && isAdmin(user.roles));
 
+  const searchResults = React.useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return { concepts: [], paths: [] };
+
+    const matchingConcepts = allCatalogConcepts
+      .filter(
+        (c) =>
+          c.title.toLowerCase().includes(q) ||
+          c.category.toLowerCase().includes(q) ||
+          c.shortDescription.toLowerCase().includes(q) ||
+          c.keywords.some((kw) => kw.toLowerCase().includes(q)),
+      )
+      .slice(0, 6);
+
+    const matchingPaths = catalogPaths
+      .filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          p.certificationCode.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q),
+      )
+      .slice(0, 2);
+
+    return { concepts: matchingConcepts, paths: matchingPaths };
+  }, [query]);
+
   const handleSearch = (event: React.FormEvent) => {
     event.preventDefault();
     const trimmed = query.trim();
-    router.push(trimmed ? `/learn?q=${encodeURIComponent(trimmed)}` : '/learn');
+    setDropdownOpen(false);
     setSearchOpen(false);
+    router.push(trimmed ? `/concepts?q=${encodeURIComponent(trimmed)}` : '/concepts');
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas">
-      <header className="sticky top-0 z-40 border-b border-border-subtle bg-surface">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      <header className="sticky top-0 z-40 border-b border-border-subtle bg-surface/95 backdrop-blur-sm">
         <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <button
@@ -77,7 +107,7 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
               onClick={() => setCollapsed((prev) => !prev)}
               aria-label={collapsed ? 'Expand learning sidebar' : 'Collapse learning sidebar'}
               aria-expanded={!collapsed}
-              className="hidden lg:inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border-subtle text-ink-muted hover:bg-canvas hover:text-navy cursor-pointer"
+              className="hidden lg:inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border-subtle bg-canvas/70 text-ink-muted transition-colors hover:border-orange/40 hover:bg-surface-warm hover:text-navy cursor-pointer"
             >
               {collapsed ? (
                 <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
@@ -88,27 +118,104 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
             <BrandLogo />
           </div>
 
-          <form
-            onSubmit={handleSearch}
-            role="search"
-            aria-label="Search AWS concepts"
-            className="hidden md:flex flex-1 max-w-md items-center"
-          >
-            <div className="relative w-full">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search AWS concepts, topics, paths..."
-                aria-label="Search AWS concepts, topics, paths"
-                className="h-10 w-full rounded-lg border border-border-subtle bg-canvas pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-cloud-blue focus:bg-surface"
-              />
-            </div>
-          </form>
+          <div className="relative hidden md:block flex-1 max-w-lg">
+            <form onSubmit={handleSearch} role="search" aria-label="Search AWS concepts">
+              <div className="relative w-full">
+                <Search
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={query}
+                  onFocus={() => setDropdownOpen(true)}
+                  onBlur={() => setTimeout(() => setDropdownOpen(false), 180)}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setDropdownOpen(true);
+                  }}
+                  placeholder="Search AWS services, concepts, keywords, or CLF-C02 paths..."
+                  aria-label="Search AWS services, concepts, keywords, or CLF-C02 paths"
+                  className="h-10 w-full rounded-xl border border-border-subtle bg-canvas pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-orange focus:bg-surface"
+                />
+              </div>
+            </form>
+
+            {dropdownOpen &&
+              query.trim().length > 0 &&
+              (searchResults.concepts.length > 0 || searchResults.paths.length > 0) && (
+                <div
+                  role="region"
+                  aria-label="Instant search matches"
+                  className="absolute left-0 right-0 top-12 z-50 rounded-2xl border border-border-subtle bg-surface p-2 shadow-xl"
+                >
+                  {searchResults.concepts.length > 0 && (
+                    <div className="space-y-1">
+                      <p className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                        Concepts &amp; AWS Services
+                      </p>
+                      {searchResults.concepts.map((concept) => {
+                        const meta = getConceptStudyMeta(concept);
+                        return (
+                          <Link
+                            key={concept.slug}
+                            href={`/concepts/${concept.slug}`}
+                            onClick={() => setDropdownOpen(false)}
+                            className="flex items-center justify-between gap-3 rounded-xl px-2.5 py-2 transition-colors hover:bg-surface-warm"
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange/10 text-orange">
+                                <CategoryIcon iconKey={meta.iconKey} className="h-4 w-4" />
+                              </span>
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-semibold text-navy">
+                                  {concept.title}
+                                </p>
+                                <p className="truncate text-xs text-ink-muted">
+                                  {meta.topicGroup} &bull; {meta.estimatedMinutes} min
+                                </p>
+                              </div>
+                            </div>
+                            <ArrowUpRight className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {searchResults.paths.length > 0 && (
+                    <div className="mt-1 border-t border-border-subtle pt-1.5">
+                      <p className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                        Certification Paths
+                      </p>
+                      {searchResults.paths.map((p) => (
+                        <Link
+                          key={p.slug}
+                          href={`/learn/${p.slug}`}
+                          onClick={() => setDropdownOpen(false)}
+                          className="flex items-center justify-between rounded-xl px-2.5 py-2 text-sm font-semibold text-navy hover:bg-surface-warm"
+                        >
+                          <span>
+                            {p.title} ({p.certificationCode})
+                          </span>
+                          <ArrowUpRight className="h-4 w-4 text-orange" aria-hidden="true" />
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="mt-1 border-t border-border-subtle pt-1">
+                    <Link
+                      href={`/concepts?q=${encodeURIComponent(query.trim())}`}
+                      onClick={() => setDropdownOpen(false)}
+                      className="block rounded-xl px-2.5 py-2 text-center text-xs font-bold text-orange hover:bg-surface-warm"
+                    >
+                      View all results in All Concepts &rarr;
+                    </Link>
+                  </div>
+                </div>
+              )}
+          </div>
 
           <div className="flex items-center gap-2">
             <button
@@ -116,7 +223,7 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
               onClick={() => setSearchOpen((prev) => !prev)}
               aria-label="Toggle search"
               aria-expanded={searchOpen}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border-subtle text-navy hover:bg-canvas md:hidden cursor-pointer"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border-subtle text-navy hover:bg-surface-warm md:hidden cursor-pointer"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -124,7 +231,7 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/about"
               aria-label="Methodology and Help"
-              className="hidden sm:inline-flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-ink-muted hover:bg-canvas hover:text-navy"
+              className="hidden sm:inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-ink-muted transition-colors hover:bg-surface-warm hover:text-navy"
             >
               <HelpCircle className="h-4 w-4" aria-hidden="true" />
               <span className="hidden lg:inline">Help</span>
@@ -133,9 +240,9 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
             <Link
               href={status === 'anonymous' ? '/auth/sign-in' : '/profile'}
               aria-label={status === 'anonymous' ? 'Sign in' : 'Learner profile'}
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-border-subtle bg-canvas px-2.5 text-sm font-semibold text-navy hover:border-cloud-blue/30"
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-border-subtle bg-canvas px-2.5 text-sm font-semibold text-navy transition-colors hover:border-orange/45 hover:bg-surface-warm"
             >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-cloud-blue text-xs font-bold text-white">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-orange text-xs font-bold text-white">
                 {avatarInitial}
               </span>
               <span className="hidden sm:inline max-w-[140px] truncate">{displayLabel}</span>
@@ -148,7 +255,7 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
                 onClick={() => void signOut()}
                 aria-label="Sign out"
                 title="Sign out"
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border-subtle px-2.5 text-xs font-heading font-semibold text-ink-muted hover:bg-canvas hover:text-navy disabled:opacity-60 cursor-pointer"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border-subtle px-2.5 text-xs font-heading font-semibold text-ink-muted hover:bg-surface-warm hover:text-navy disabled:opacity-60 cursor-pointer"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden md:inline">{signingOut ? 'Signing out...' : 'Sign out'}</span>
@@ -168,13 +275,13 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search AWS concepts..."
+                placeholder="Search AWS concepts, keywords..."
                 aria-label="Search AWS concepts"
-                className="min-h-[44px] flex-1 rounded-lg border border-border-subtle bg-canvas px-3 text-sm text-ink"
+                className="min-h-[44px] flex-1 rounded-xl border border-border-subtle bg-canvas px-3 text-sm text-ink"
               />
               <button
                 type="submit"
-                className="min-h-[44px] rounded-lg bg-orange px-4 text-sm font-heading font-semibold text-white cursor-pointer"
+                className="min-h-[44px] rounded-xl bg-orange px-4 text-sm font-heading font-semibold text-white cursor-pointer"
               >
                 Go
               </button>
@@ -188,10 +295,17 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
           aria-label="Learner workspace navigation"
           className={cn(
             'hidden lg:flex shrink-0 flex-col border-r border-border-subtle bg-surface transition-all duration-200',
-            collapsed ? 'w-[72px]' : 'w-60',
+            collapsed ? 'w-[76px]' : 'w-64',
           )}
         >
-          <nav className="flex flex-1 flex-col gap-1 p-3">
+          <div className="px-4 pt-4 pb-1">
+            {!collapsed && (
+              <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                Workspace
+              </p>
+            )}
+          </div>
+          <nav className="flex flex-1 flex-col gap-1 px-3 py-2">
             {sidebarLinks.map((item) => {
               const Icon = item.icon;
               const active =
@@ -204,15 +318,15 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
                   title={collapsed ? item.label : undefined}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-sm font-heading font-semibold transition-colors',
+                    'flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 text-sm font-heading font-semibold transition-all',
                     active
-                      ? 'bg-cloud-blue/10 text-cloud-blue'
+                      ? 'bg-[#FFF3E8] text-orange shadow-[inset_0_0_0_1px_rgba(198,93,37,0.22)]'
                       : 'text-ink-muted hover:bg-canvas hover:text-navy',
                     collapsed && 'justify-center px-0',
                   )}
                 >
                   <Icon
-                    className={cn('h-4 w-4 shrink-0', active && 'text-orange')}
+                    className={cn('h-4 w-4 shrink-0', active ? 'text-orange' : 'text-ink-muted')}
                     aria-hidden="true"
                   />
                   {!collapsed && <span>{item.label}</span>}
@@ -225,7 +339,7 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
             <div className="border-t border-border-subtle p-3">
               <Link
                 href="/admin"
-                className="flex min-h-[40px] items-center justify-between rounded-lg border border-border-subtle bg-canvas px-3 text-xs font-semibold text-ink-muted hover:text-navy"
+                className="flex min-h-[42px] items-center justify-between rounded-xl border border-border-subtle bg-canvas px-3.5 text-xs font-semibold text-ink-muted transition-colors hover:border-orange/40 hover:bg-surface-warm hover:text-navy"
               >
                 <span>Admin Studio</span>
                 <span aria-hidden="true">&rarr;</span>
@@ -234,14 +348,14 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
           )}
         </aside>
 
-        <main id="main-content" className="min-w-0 flex-1 pb-24 lg:pb-10">
+        <main id="main-content" className="min-w-0 flex-1 pb-24 lg:pb-12">
           {children}
         </main>
       </div>
 
       <nav
         aria-label="Mobile learner navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-surface/95 backdrop-blur-xs lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-surface/95 backdrop-blur-sm lg:hidden"
       >
         <ul className="grid grid-cols-5">
           {mobileBottomLinks.map((item) => {

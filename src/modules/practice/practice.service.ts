@@ -724,6 +724,7 @@ export async function createPracticeSession(params: {
       topicSlug: input.selectionType === 'topic' ? topicSlug : undefined,
       conceptSlug: input.selectionType === 'concept' ? input.conceptSlug : undefined,
       difficulty: input.difficulty,
+      questionType: input.questionType,
     });
 
     if (eligible.length === 0) {

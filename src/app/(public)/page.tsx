@@ -96,17 +96,17 @@ export default function HomePage() {
             </p>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
-                href="/learn"
+                href="/concepts"
                 className={buttonClasses({ variant: 'primary', size: 'lg' })}
               >
-                Explore Learning Paths
+                Explore All Concepts
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
-                href="/concepts/aws-global-infrastructure"
+                href="/dashboard"
                 className={buttonClasses({ variant: 'outline', size: 'lg' })}
               >
-                Explore Global Infrastructure
+                Open Learning Dashboard
               </Link>
             </div>
             <p className="mt-4 text-xs text-ink-muted">

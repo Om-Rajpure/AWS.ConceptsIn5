@@ -5,6 +5,7 @@ import { TraditionalVsCloudDiagram } from './TraditionalVsCloudDiagram';
 import { CloudServiceModelsDiagram } from './CloudServiceModelsDiagram';
 import { IamAccessFlowDiagram } from './IamAccessFlowDiagram';
 import { ElbAsgFlowDiagram } from './ElbAsgFlowDiagram';
+import { VpcNetworkingDiagram } from './VpcNetworkingDiagram';
 
 export function DiagramRenderer({
   diagramId,
@@ -24,6 +25,8 @@ export function DiagramRenderer({
       return <IamAccessFlowDiagram title={title} caption={caption} />;
     case 'elb-asg-flow':
       return <ElbAsgFlowDiagram title={title} caption={caption} />;
+    case 'vpc-networking':
+      return <VpcNetworkingDiagram title={title} caption={caption} />;
     case 'region-az-preview':
     case 'aws-global-infrastructure':
     default:

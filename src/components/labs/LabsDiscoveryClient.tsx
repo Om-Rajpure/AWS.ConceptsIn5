@@ -145,7 +145,7 @@ export function LabsDiscoveryClient() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-border-subtle pb-5 sm:flex-row sm:items-center">
+      <Card variant="warm" className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-heading text-2xl font-extrabold text-navy sm:text-3xl">
@@ -162,7 +162,7 @@ export function LabsDiscoveryClient() {
         <div className="flex items-center gap-2">
           <Badge tone="navy">{completedCount} Completed</Badge>
         </div>
-      </div>
+      </Card>
 
       <Callout variant="warning" title="Important AWS Cost & Account Safety Policy">
         <p>

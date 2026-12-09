@@ -69,6 +69,7 @@ export function filterServerQuestions(params: {
   topicSlug?: string;
   conceptSlug?: string;
   difficulty?: 'all' | PracticeDifficulty;
+  questionType?: 'all' | 'mcq_single' | 'msq_multiple';
 }): ServerQuestionRecord[] {
   return SERVER_QUESTION_BANK.filter((q) => {
     if (params.pathSlug && q.pathSlug !== params.pathSlug) return false;
@@ -76,6 +77,13 @@ export function filterServerQuestions(params: {
     if (params.topicSlug && q.topicSlug !== params.topicSlug) return false;
     if (params.conceptSlug && q.conceptSlug !== params.conceptSlug) return false;
     if (params.difficulty && params.difficulty !== 'all' && q.difficulty !== params.difficulty) {
+      return false;
+    }
+    if (
+      params.questionType &&
+      params.questionType !== 'all' &&
+      q.questionType !== params.questionType
+    ) {
       return false;
     }
     return true;
