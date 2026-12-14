@@ -13,6 +13,7 @@ import {
   Target,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
+import { BrandedLoadingIndicator } from '@/components/ui/BrandLogo';
 import { Button, buttonClasses } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { Card } from '@/components/ui/Card';
@@ -232,6 +233,7 @@ export function PracticeHubClient() {
   if (!availability) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+        <BrandedLoadingIndicator label="Loading Practice Arena..." />
         <SkeletonBlock className="h-14 w-64" />
         <SkeletonBlock className="h-44 w-full" />
         <SkeletonBlock className="h-64 w-full" />

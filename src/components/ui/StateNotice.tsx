@@ -1,5 +1,6 @@
 import * as React from 'react';
-import { AlertCircle, FolderOpen, Lock, RefreshCw } from 'lucide-react';
+import Image from 'next/image';
+import { AlertCircle, Lock, RefreshCw } from 'lucide-react';
 import { Button } from './Button';
 import { Card } from './Card';
 import { cn } from '@/lib/utils';
@@ -16,8 +17,7 @@ interface StateNoticeProps {
   className?: string;
 }
 
-const iconMap: Record<StateKind, React.ComponentType<{ className?: string }>> = {
-  empty: FolderOpen,
+const iconMap: Record<Exclude<StateKind, 'empty'>, React.ComponentType<{ className?: string }>> = {
   error: AlertCircle,
   forbidden: Lock,
 };
@@ -31,13 +31,13 @@ export function StateNotice({
   actionSlot,
   className,
 }: StateNoticeProps) {
-  const Icon = iconMap[kind];
+  const Icon = kind === 'empty' ? null : iconMap[kind];
   const iconTone =
     kind === 'error'
       ? 'bg-error/10 text-error'
       : kind === 'forbidden'
         ? 'bg-warning/10 text-warning'
-        : 'bg-cloud-blue/10 text-cloud-blue';
+        : 'bg-orange/10 text-orange';
 
   return (
     <Card className={cn('text-center py-10 px-6', className)}>
@@ -47,7 +47,18 @@ export function StateNotice({
           iconTone,
         )}
       >
-        <Icon className="h-6 w-6" aria-hidden="true" />
+        {Icon ? (
+          <Icon className="h-6 w-6" aria-hidden="true" />
+        ) : (
+          <Image
+            src="/images/brand/logo-icon.png"
+            alt=""
+            aria-hidden="true"
+            width={256}
+            height={256}
+            className="h-7 w-7 object-contain"
+          />
+        )}
       </div>
       <h3 className="font-heading text-lg font-bold text-navy">{title}</h3>
       <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">{description}</p>

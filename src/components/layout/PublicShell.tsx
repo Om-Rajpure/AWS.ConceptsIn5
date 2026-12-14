@@ -27,7 +27,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-col bg-canvas">
       <header className="sticky top-0 z-40 border-b border-border-subtle bg-surface/95 backdrop-blur-xs">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <BrandLogo />
+          <BrandLogo eager />
 
           <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
             {publicNavLinks.map((link) => {

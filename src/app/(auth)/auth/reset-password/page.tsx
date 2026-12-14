@@ -60,7 +60,7 @@ export default function ResetPasswordPage() {
     <div className="flex min-h-screen flex-col bg-canvas">
       <header className="border-b border-border-subtle bg-surface">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
-          <BrandLogo />
+          <BrandLogo eager />
           <Link href="/auth/sign-in" className={buttonClasses({ variant: 'ghost', size: 'sm' })}>
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Sign in
@@ -71,6 +71,7 @@ export default function ResetPasswordPage() {
       <main id="main-content" className="flex flex-1 items-center justify-center px-4 py-10">
         <Card className="w-full max-w-md p-6 sm:p-8">
           <div className="mb-6 text-center">
+            <BrandLogo variant="icon" href="" size="md" className="mx-auto mb-3" />
             <h1 className="font-heading text-2xl font-extrabold text-navy">
               Set a new password
             </h1>

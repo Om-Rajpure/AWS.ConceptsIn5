@@ -10,11 +10,11 @@ import {
   Clock,
   LayoutGrid,
   List,
-  Search,
   Sparkles,
   Target,
 } from 'lucide-react';
 import { Badge, LearningStatusBadge, type LearningStatus } from '@/components/ui/Badge';
+import { BrandSearchIcon } from '@/components/ui/BrandLogo';
 import { Button, buttonClasses } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
@@ -207,17 +207,14 @@ export function AllConceptsClient() {
       <Card>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-center">
           <div className="relative md:col-span-5">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-              aria-hidden="true"
-            />
+            <BrandSearchIcon />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search concepts, AWS services, keywords..."
               aria-label="Search concepts"
-              className="min-h-[42px] w-full rounded-xl border border-border-subtle bg-canvas pl-9 pr-3 text-sm text-ink focus:border-orange focus:bg-surface"
+              className="min-h-[42px] w-full rounded-xl border border-border-subtle bg-canvas pl-12 pr-3 text-sm text-ink focus:border-orange focus:bg-surface"
             />
           </div>
 

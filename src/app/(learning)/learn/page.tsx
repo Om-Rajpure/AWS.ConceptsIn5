@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { ArrowRight, Compass, Search } from 'lucide-react';
+import { ArrowRight, Compass } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
+import { BrandSearchIcon } from '@/components/ui/BrandLogo';
 import { buttonClasses } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { StateNotice } from '@/components/ui/StateNotice';
@@ -69,17 +70,14 @@ export default async function LearnDiscoveryPage({
 
         <form method="get" action="/learn" className="mt-5 flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-              aria-hidden="true"
-            />
+            <BrandSearchIcon />
             <input
               type="search"
               name="q"
               defaultValue={q}
               placeholder="Search concepts, topics, or keywords (e.g., IAM, Free Tier, Hypervisor)..."
               aria-label="Search learning paths and concepts"
-              className="min-h-[44px] w-full rounded-lg border border-border-subtle bg-surface pl-9 pr-3 text-sm text-ink"
+              className="min-h-[44px] w-full rounded-lg border border-border-subtle bg-surface pl-12 pr-3 text-sm text-ink"
             />
           </div>
           <select

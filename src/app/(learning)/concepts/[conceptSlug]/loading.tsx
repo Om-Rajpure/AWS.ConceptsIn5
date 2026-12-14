@@ -1,8 +1,10 @@
+import { BrandedLoadingIndicator } from '@/components/ui/BrandLogo';
 import { SkeletonBlock } from '@/components/ui/StateNotice';
 
 export default function ConceptLoading() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6" aria-busy="true" aria-label="Loading concept lesson">
+      <BrandedLoadingIndicator label="Loading concept workspace..." />
       <SkeletonBlock className="h-4 w-56" />
       <SkeletonBlock className="h-10 w-3/4 max-w-xl" />
       <SkeletonBlock className="h-11 w-80" />

@@ -21,6 +21,7 @@ import {
 } from '@/components/dashboard/DashboardLabsSection';
 import { DashboardPracticeSection } from '@/components/dashboard/DashboardPracticeSection';
 import { Badge } from '@/components/ui/Badge';
+import { BrandedLoadingIndicator } from '@/components/ui/BrandLogo';
 import { buttonClasses } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
@@ -176,6 +177,7 @@ export default function LearnerDashboardPage() {
   if (authStatus === 'loading' || (authStatus === 'authenticated' && !serverSummary && !serverError)) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+        <BrandedLoadingIndicator label="Loading your learning dashboard..." />
         <SkeletonBlock className="h-44 w-full" />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <SkeletonBlock className="h-28" />

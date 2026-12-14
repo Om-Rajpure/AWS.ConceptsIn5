@@ -90,7 +90,7 @@ export function AdminShell({
             >
               {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
-            <BrandLogo href="/admin" inverted subtitle="Admin Content Studio" />
+            <BrandLogo href="/admin" inverted subtitle="Admin Content Studio" size="sm" eager />
             <Badge tone="orange" className="hidden sm:inline-flex border-soft-orange/30 bg-white/10 text-soft-orange">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               Editorial Workspace

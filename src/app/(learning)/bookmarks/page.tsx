@@ -9,11 +9,11 @@ import {
   ExternalLink,
   HelpCircle,
   NotebookPen,
-  Search,
   Trash2,
 } from 'lucide-react';
 import { useSessionStatus } from '@/components/auth/SessionStatusProvider';
 import { Badge } from '@/components/ui/Badge';
+import { BrandSearchIcon } from '@/components/ui/BrandLogo';
 import { Button, buttonClasses } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { HorizontalScrollRow } from '@/components/ui/HorizontalScrollRow';
@@ -271,17 +271,14 @@ export default function BookmarksPage() {
           <Card>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="relative flex-1">
-                <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-                  aria-hidden="true"
-                />
+                <BrandSearchIcon />
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search saved concepts or questions..."
                   aria-label="Search saved items"
-                  className="min-h-[42px] w-full rounded-xl border border-border-subtle bg-canvas pl-9 pr-3 text-sm text-ink"
+                  className="min-h-[42px] w-full rounded-xl border border-border-subtle bg-canvas pl-12 pr-3 text-sm text-ink"
                 />
               </div>
               <select
@@ -502,17 +499,14 @@ export default function BookmarksPage() {
         <Card>
           <div className="flex flex-col gap-3 sm:flex-row">
             <div className="relative flex-1">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-                aria-hidden="true"
-              />
+              <BrandSearchIcon />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search saved concepts, questions, notes..."
                 aria-label="Search saved items"
-                className="min-h-[42px] w-full rounded-xl border border-border-subtle bg-canvas pl-9 pr-3 text-sm text-ink"
+                className="min-h-[42px] w-full rounded-xl border border-border-subtle bg-canvas pl-12 pr-3 text-sm text-ink"
               />
             </div>
             <select

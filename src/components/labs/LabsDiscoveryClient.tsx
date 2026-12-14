@@ -9,10 +9,10 @@ import {
   CheckCircle2,
   Clock,
   FlaskConical,
-  Search,
   ShieldAlert,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
+import { BrandSearchIcon } from '@/components/ui/BrandLogo';
 import { Button, buttonClasses } from '@/components/ui/Button';
 import { Callout } from '@/components/ui/Callout';
 import { Card } from '@/components/ui/Card';
@@ -207,17 +207,14 @@ export function LabsDiscoveryClient() {
       <Card className="p-4 sm:p-5 space-y-4">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-              aria-hidden="true"
-            />
+            <BrandSearchIcon />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search labs (IAM, EC2, EBS, ALB...)"
               aria-label="Search guided AWS labs"
-              className="min-h-[44px] w-full rounded-lg border border-border-subtle bg-canvas pl-9 pr-3 text-sm text-ink"
+              className="min-h-[44px] w-full rounded-lg border border-border-subtle bg-canvas pl-12 pr-3 text-sm text-ink"
             />
           </div>
 

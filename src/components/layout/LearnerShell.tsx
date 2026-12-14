@@ -18,7 +18,7 @@ import {
   Target,
   User,
 } from 'lucide-react';
-import { BrandLogo } from '@/components/ui/BrandLogo';
+import { BrandLogo, BrandSearchIcon } from '@/components/ui/BrandLogo';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { useSessionStatus } from '@/components/auth/SessionStatusProvider';
 import { isAdmin } from '@/lib/auth/roles';
@@ -115,16 +115,13 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
                 <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
               )}
             </button>
-            <BrandLogo />
+            <BrandLogo eager />
           </div>
 
           <div className="relative hidden md:block flex-1 max-w-lg">
             <form onSubmit={handleSearch} role="search" aria-label="Search AWS concepts">
               <div className="relative w-full">
-                <Search
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-                  aria-hidden="true"
-                />
+                <BrandSearchIcon />
                 <input
                   type="search"
                   value={query}
@@ -136,7 +133,7 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
                   }}
                   placeholder="Search AWS services, concepts, keywords, or CLF-C02 paths..."
                   aria-label="Search AWS services, concepts, keywords, or CLF-C02 paths"
-                  className="h-10 w-full rounded-xl border border-border-subtle bg-canvas pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-orange focus:bg-surface"
+                  className="h-10 w-full rounded-xl border border-border-subtle bg-canvas pl-12 pr-4 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-orange focus:bg-surface"
                 />
               </div>
             </form>
@@ -271,14 +268,17 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
             className="border-t border-border-subtle bg-surface px-4 py-3 md:hidden"
           >
             <div className="flex gap-2">
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search AWS concepts, keywords..."
-                aria-label="Search AWS concepts"
-                className="min-h-[44px] flex-1 rounded-xl border border-border-subtle bg-canvas px-3 text-sm text-ink"
-              />
+              <div className="relative flex-1">
+                <BrandSearchIcon />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search AWS concepts, keywords..."
+                  aria-label="Search AWS concepts"
+                  className="min-h-[44px] w-full rounded-xl border border-border-subtle bg-canvas pl-11 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-orange focus:bg-surface"
+                />
+              </div>
               <button
                 type="submit"
                 className="min-h-[44px] rounded-xl bg-orange px-4 text-sm font-heading font-semibold text-white cursor-pointer"
@@ -348,8 +348,19 @@ export function LearnerShell({ children }: { children: React.ReactNode }) {
           )}
         </aside>
 
-        <main id="main-content" className="min-w-0 flex-1 pb-24 lg:pb-12">
-          {children}
+        <main id="main-content" className="min-w-0 flex-1 flex flex-col justify-between pb-24 lg:pb-0">
+          <div>{children}</div>
+          <footer className="mt-12 border-t border-border-subtle bg-surface/70 px-4 py-4 sm:px-6 lg:px-8">
+            <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <BrandLogo variant="monochrome" size="sm" href="/dashboard" />
+              <p className="text-xs text-ink-muted">
+                &copy; {new Date().getFullYear()} ConceptsIn5 AWS Learning Hub &bull;{' '}
+                <Link href="/about" className="hover:text-navy hover:underline">
+                  Methodology &amp; Trust
+                </Link>
+              </p>
+            </div>
+          </footer>
         </main>
       </div>
 
