@@ -8,8 +8,11 @@
   --color-orange-hover: var(--color-orange-hover);
   --color-soft-orange: var(--color-soft-orange);
   --color-canvas: var(--color-canvas);
+  --color-canvas-warm: var(--color-canvas-warm);
   --color-surface: var(--color-surface);
+  --color-surface-tinted: var(--color-surface-tinted);
   --color-surface-warm: var(--color-surface-warm);
+  --color-icon-warm: var(--color-icon-warm);
   --color-ink: var(--color-text);
   --color-ink-muted: var(--color-text-secondary);
   --color-border-subtle: var(--color-border);
@@ -62,6 +65,12 @@
 
 .os7-hero-dark {
   background: linear-gradient(135deg, #1E2024 0%, #2B2521 60%, #4A2918 100%);
+}
+
+.os7-charcoal-grain {
+  background-color: #202024;
+  background-image: radial-gradient(rgba(250, 248, 245, 0.055) 1px, transparent 0);
+  background-size: 22px 22px;
 }
 
 .no-scrollbar {

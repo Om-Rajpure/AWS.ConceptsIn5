@@ -6,7 +6,7 @@ test.describe('Phase 3 Learning Experience Smoke', () => {
   }) => {
     await page.goto('/');
     await expect(
-      page.getByRole('heading', { name: /Learn AWS without getting lost/i }),
+      page.getByRole('heading', { name: /Understand AWS\./i }),
     ).toBeVisible();
 
     const hasOverflow = await page.evaluate(
